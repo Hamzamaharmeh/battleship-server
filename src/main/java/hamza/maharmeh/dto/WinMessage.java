@@ -1,6 +1,6 @@
 package hamza.maharmeh.dto;
 public class WinMessage extends Message {
-    protected WinMessage() {
+    public WinMessage() {
         super(MessageType.WIN);
     }
 }

@@ -2,6 +2,7 @@ package hamza.maharmeh.handlers.inbound;
 
 import hamza.maharmeh.dto.Message;
 import hamza.maharmeh.dto.MessageType;
+import hamza.maharmeh.dto.PlayMessage;
 import hamza.maharmeh.game.Game;
 import hamza.maharmeh.game.MatchMaking;
 import hamza.maharmeh.game.Player;
@@ -16,26 +17,21 @@ public class MessageHandler extends SimpleChannelInboundHandler<Message> {
     public void channelRead0(ChannelHandlerContext ctx, Message msg) throws Exception {
         MessageType type = msg.type();
         Channel channel = ctx.channel();
-        boolean inMatchMaking = channel.attr(ChannelAttributes.inMatchMaking).get();
-        Game currentGame = channel.attr(ChannelAttributes.currentGame).get();
         Player player = channel.attr(ChannelAttributes.player).get();
         switch(type) {
             case JOIN -> {
-                if(!inMatchMaking && currentGame == null){
-                    MatchMaking.join(player);
-                    channel.attr(ChannelAttributes.inMatchMaking).set(true);
+                if(!player.isInMatchMaking() && !player.isInGame()){
+                    player.joinMatchMaking();
                 }
             }
-            case QUIT -> quit(channel);
+            case QUIT -> player.leaveGame();
             case PLAY ->
-                    player.play(msg);
-                currentGame.play(channel,(int)msg.get("row"),(int)msg.get("col"));
+                player.play((PlayMessage) msg);
 
             case CANCEL_JOIN -> {
-                if(inMatchMaking) {
-                    MatchMaking.leave(channel);
+                if(player.isInMatchMaking()) {
+                    player.leaveMatchMaking();
                 }
-                channel.attr(ChannelAttributes.inMatchMaking).set(false);
                 channel.writeAndFlush(msg);
             }
 
@@ -44,15 +40,8 @@ public class MessageHandler extends SimpleChannelInboundHandler<Message> {
 
     @Override
     public void channelInactive(ChannelHandlerContext ctx) {
-        var channel = ctx.channel();
-        quit(channel);
-        MatchMaking.leave(ctx.channel());
-    }
-
-    private void quit(Channel channel) {
-        if(channel.attr(ChannelAttributes.currentGame).get() != null) {
-            var game = channel.attr(ChannelAttributes.currentGame).getAndSet(null);
-            game.quit(channel);
-        }
+        Player player = ctx.channel().attr(ChannelAttributes.player).get();
+        if(player.isInGame())player.leaveGame();
+        if(player.isInMatchMaking())player.leaveMatchMaking();
     }
 }

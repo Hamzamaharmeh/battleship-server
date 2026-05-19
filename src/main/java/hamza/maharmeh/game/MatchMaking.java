@@ -21,7 +21,7 @@ public class MatchMaking {
             queue.add(player);
         }
     }
-    public static synchronized void leave(Channel player) {
+    public static synchronized void leave(Player player) {
         queue.remove(player);
     }
 }

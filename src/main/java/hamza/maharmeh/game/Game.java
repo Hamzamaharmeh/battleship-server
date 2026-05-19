@@ -1,6 +1,6 @@
 package hamza.maharmeh.game;
 
-import hamza.maharmeh.dto.MessageFactory;
+import hamza.maharmeh.dto.PlayMessage;
 import io.netty.channel.Channel;
 
 import java.util.Arrays;
@@ -13,7 +13,6 @@ public class Game {
     private final GameSymbol[][] grid;
     private Map<Channel,Player> playerLookup = new HashMap<>();
     private Player currentPlayer;
-    private final MessageFactory messageFactory;
     private final int width = 5;
     private final int height = 5;
     private final int winCount = 3;
@@ -21,22 +20,17 @@ public class Game {
     private boolean gameStarted = false; // might not need it;
     // mark for deletion
     public Game(Channel channel1, Channel channel2) {
-        messageFactory = new MessageFactory();
         grid = new GameSymbol[5][5];
         Arrays.stream(grid).forEach(row -> Arrays.fill(row,GameSymbol.NONE));
     }
 
     public Game() {
-        messageFactory = new MessageFactory();
         grid = new GameSymbol[5][5];
         Arrays.stream(grid).forEach(row -> Arrays.fill(row,GameSymbol.NONE));
     }
     public void start() {
-        this.currentPlayer.inform(
-                messageFactory.createGameStartedMessage(this.currentPlayer,GameSymbol.X));
-
-        this.currentPlayer.opponent().inform(
-                messageFactory.createGameStartedMessage(this.currentPlayer.opponent(),GameSymbol.O));
+        this.currentPlayer.gameStarted();
+        this.currentPlayer.opponent().gameStarted();
     }
     public void play(Player player,int row, int col) {
 
@@ -49,21 +43,20 @@ public class Game {
 
         if(isWinning(row,col)) {
             gameIsOver = true;
-            player.inform(messageFactory.createWinMessage());
-            player.opponent().inform(messageFactory.createLoseMessage());
+            player.win();
+            player.opponent().lose();
             return;
         }
 
-        var msg = messageFactory.createPlayMessage(this.currentPlayer,row,col);
-        player.inform(msg);
-        player.opponent().inform(msg);
-
+        var msg = new PlayMessage(row,col);
+        player.playMade(msg);
+        player.opponent().playMade(msg);
         this.currentPlayer = player.opponent();
     }
 
     public void quit(Player player) {
-        player.inform(messageFactory.createLoseMessage());
-        player.opponent().inform(messageFactory.createWinMessage());
+        player.lose();
+        player.opponent().win();
     }
     public synchronized void join(Player player) {
         if(this.currentPlayer == null) {

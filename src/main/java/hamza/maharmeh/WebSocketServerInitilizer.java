@@ -22,8 +22,6 @@ public class WebSocketServerInitilizer extends ChannelInitializer<Channel> {
     private final EventExecutorGroup eventExecutorGroup = new DefaultEventExecutorGroup(1);
     @Override
     protected void initChannel(Channel ch) throws Exception {
-        ch.attr(ChannelAttributes.inMatchMaking).set(false);
-        ch.attr(ChannelAttributes.currentGame).set(null);
         ch.attr(ChannelAttributes.player).set(new Player(ch));
         CorsConfig corsConfig = CorsConfigBuilder.forAnyOrigin()
                 .allowedRequestMethods(HttpMethod.GET,HttpMethod.POST,HttpMethod.OPTIONS)
@@ -37,7 +35,6 @@ public class WebSocketServerInitilizer extends ChannelInitializer<Channel> {
                 new WebSocketServerProtocolHandler("/websocket"),
                 new TextFrameHandler(),
                 new InMessageLogger(),
-                new EventHandler(),
                 new MessageHandler(),
                 new ExceptionHandler(),
                 // outbound

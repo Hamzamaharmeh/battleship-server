@@ -1,10 +1,7 @@
 package hamza.maharmeh.game;
 
-import com.fasterxml.jackson.annotation.JsonIdentityInfo;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import hamza.maharmeh.dto.Message;
-import hamza.maharmeh.dto.MessageFactory;
-import hamza.maharmeh.dto.MessageType;
+import hamza.maharmeh.dto.*;
 import io.netty.channel.Channel;
 
 public class Player {
@@ -23,18 +20,59 @@ public class Player {
         this.channel = channel;
     }
 
-    public void setOpponent(Player opponent) {
-        this.opponent = opponent;
-    }
     public void join(Game game) {
         currentGame = game;
         game.join(this);
         inGame = true;
         inMatchMaking = false;
     }
-    public void leave() {
-        currentGame = null;
+    private void informChannel(Message message) {
+        channel.pipeline().writeAndFlush(message);
+    }
+
+
+    public void joinMatchMaking() {
+        inMatchMaking = true;
+        MatchMaking.join(this);
+    }
+    public void play(PlayMessage msg) {
+        currentGame.play(this,msg.row(),msg.col());
+    }
+    public void gameStarted() {
+        inMatchMaking = false;
+        informChannel(new GameStartedMessage());
+    }
+    public void playMade(PlayMessage msg) {
+        informChannel(msg);
+    }
+    public void win() {
+        wins++;
+        informChannel(new WinMessage());
+        leaveGame();
+    }
+    public void lose() {
+        losses++;
+        informChannel(new LoseMessage());
+        leaveGame();
+    }
+    public void leaveGame() {
+        if(inGame) {
+            currentGame.quit(this);
+        }
         inGame = false;
+        currentGame = null;
+        opponent = null;
+        symbol = null;
+    }
+
+    public void leaveMatchMaking() {
+        MatchMaking.leave(this);
+        inMatchMaking = false;
+    }
+    //getters
+
+    public Player opponent() {
+        return opponent;
     }
     public boolean isInGame() {
         return inGame;
@@ -42,23 +80,22 @@ public class Player {
     public boolean isInMatchMaking() {
         return inMatchMaking;
     }
-    public Player opponent() {
-        return opponent;
-    }
-    public void inform(Message message) {
-        channel.pipeline().fireUserEventTriggered(message);
-    }
-
-    public void setSymbol(GameSymbol symbol) {
-        this.symbol = symbol;
-    }
     public GameSymbol symbol() {
         return symbol;
     }
 
-    public void play(Message msg) {
-        int row = msg.get("row");
+    public Game currentGame() {
+        return currentGame;
+    }
 
-        currentGame.play(this,);
+
+    // setters
+
+    public void setOpponent(Player opponent) {
+        this.opponent = opponent;
+    }
+
+    public void setSymbol(GameSymbol symbol) {
+        this.symbol = symbol;
     }
 }
