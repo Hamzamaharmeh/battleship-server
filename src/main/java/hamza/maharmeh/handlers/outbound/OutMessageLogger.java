@@ -1,0 +1,18 @@
+package hamza.maharmeh.handlers.outbound;
+
+import hamza.maharmeh.dto.Message;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.ChannelOutboundHandlerAdapter;
+import io.netty.channel.ChannelPromise;
+
+import java.util.logging.Logger;
+
+public class OutMessageLogger extends ChannelOutboundHandlerAdapter {
+
+    Logger logger = Logger.getLogger(OutMessageLogger.class.getName());
+    @Override
+    public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise) throws Exception {
+        if((msg instanceof Message)) logger.info(msg.toString());
+        ctx.write(msg, promise);
+    }
+}
