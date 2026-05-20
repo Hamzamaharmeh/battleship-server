@@ -9,11 +9,9 @@ import tools.jackson.databind.ObjectMapper;
 public class ExceptionHandler extends ChannelInboundHandlerAdapter {
 
     @Override
-    public void userEventTriggered(ChannelHandlerContext ctx, Object evt)throws Exception {
-        if(evt instanceof Message m) {
-            ObjectMapper mapper = new  ObjectMapper();
-            String messageAsText = mapper.writeValueAsString(m);
-            ctx.writeAndFlush(new TextWebSocketFrame(messageAsText));
-        }
+    public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) throws Exception {
+        // don't do anything for now
+        IO.println(cause.getMessage());
     }
+
 }

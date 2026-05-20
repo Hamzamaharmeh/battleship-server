@@ -12,7 +12,7 @@ public class OutMessageLogger extends ChannelOutboundHandlerAdapter {
     Logger logger = Logger.getLogger(OutMessageLogger.class.getName());
     @Override
     public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise) throws Exception {
-        if((msg instanceof Message)) logger.info(msg.toString());
+        if((msg instanceof Message)) logger.info("Output " + msg.toString());
         ctx.write(msg, promise);
     }
 }

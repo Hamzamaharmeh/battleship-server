@@ -36,6 +36,7 @@ public class WebSocketServerInitilizer extends ChannelInitializer<Channel> {
                 new TextFrameHandler(),
                 new InMessageLogger(),
                 new MessageHandler(),
+                new MessageEchoHandler(),
                 new ExceptionHandler(),
                 // outbound
                 new MessageToFrame(),

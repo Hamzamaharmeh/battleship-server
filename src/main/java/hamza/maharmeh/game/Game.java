@@ -1,18 +1,18 @@
 package hamza.maharmeh.game;
 
 import hamza.maharmeh.dto.PlayMessage;
+import hamza.maharmeh.exceptions.IllegalActionException;
 import io.netty.channel.Channel;
 
 import java.util.Arrays;
-import java.util.HashMap;
-import java.util.Map;
 
 
 public class Game {
 
     private final GameSymbol[][] grid;
-    private Map<Channel,Player> playerLookup = new HashMap<>();
-    private Player currentPlayer;
+    private Player player1;
+    private Player player2;
+    private Player turn;
     private final int width = 5;
     private final int height = 5;
     private final int winCount = 3;
@@ -29,14 +29,20 @@ public class Game {
         Arrays.stream(grid).forEach(row -> Arrays.fill(row,GameSymbol.NONE));
     }
     public void start() {
-        this.currentPlayer.gameStarted();
-        this.currentPlayer.opponent().gameStarted();
+        GameData p1Data = new GameData(player2,this,GameSymbol.X);
+        GameData p2Data = new GameData(player1,this,GameSymbol.O);
+        this.player1.gameStarted(p1Data);
+        this.player2.gameStarted(p2Data);
+        this.turn = player1;
     }
     public void play(Player player,int row, int col) {
 
         if(gameIsOver ||
-           !currentPlayer.equals(player) ||
-           grid[row][col] != GameSymbol.NONE) return;
+           !turn.equals(player) ||
+           grid[row][col] != GameSymbol.NONE) {
+
+            throw new IllegalActionException();
+        }
 
         GameSymbol symbol = player.symbol();
         grid[row][col] =  symbol;
@@ -48,10 +54,9 @@ public class Game {
             return;
         }
 
-        var msg = new PlayMessage(row,col);
-        player.playMade(msg);
+        var msg = new PlayMessage(row,col,symbol);
         player.opponent().playMade(msg);
-        this.currentPlayer = player.opponent();
+        this.turn = player.opponent();
     }
 
     public void quit(Player player) {
@@ -59,19 +64,16 @@ public class Game {
         player.opponent().win();
     }
     public synchronized void join(Player player) {
-        if(this.currentPlayer == null) {
-            this.currentPlayer = player;
-            player.setSymbol(GameSymbol.X);
+        if(this.player1 == null) {
+            this.player1 = player;
         }else {
-            this.currentPlayer.setOpponent(player);
-            player.setOpponent(this.currentPlayer);
-            player.setSymbol(GameSymbol.O);
+            this.player2 = player;
         }
     }
     // add the diagonal support later
     private boolean isWinning(int row, int col) {
-        return checkLine(row,col,1,0,grid[row][col]) ||
-                checkLine(row,col,0,1,grid[row][col]) ;
+        return checkLine(0,col,1,0,grid[row][col]) ||
+                checkLine(row,0,0,1,grid[row][col]) ;
     }
     private boolean checkLine(int startRow, int startCol, int dRow,int dCol,GameSymbol symbol) {
         int count = 0;

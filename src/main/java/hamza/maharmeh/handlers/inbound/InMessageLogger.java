@@ -13,7 +13,7 @@ public class InMessageLogger extends SimpleChannelInboundHandler<Message> {
 
     @Override
     public void channelRead0(ChannelHandlerContext ctx, Message msg) throws Exception {
-        logger.info(msg.toString());
+        logger.info("Input " + msg.toString());
         ctx.fireChannelRead(msg);
     }
 }

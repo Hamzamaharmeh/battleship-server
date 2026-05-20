@@ -2,26 +2,26 @@ package hamza.maharmeh.game;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import hamza.maharmeh.dto.*;
+import hamza.maharmeh.exceptions.IllegalActionException;
 import io.netty.channel.Channel;
 
 public class Player {
 
     @JsonIgnore
     private final Channel channel;
-    private Player opponent;
-    private Game currentGame;
-    private int wins = 0;
-    private int losses = 0;
+    private int wins;
+    private int losses;
     private boolean inGame = false;
     private boolean inMatchMaking = false;
-    private GameSymbol symbol;
+    private GameData gameData;
 
     public Player(Channel channel) {
         this.channel = channel;
+        wins = 0;
+        losses = 0;
     }
 
     public void join(Game game) {
-        currentGame = game;
         game.join(this);
         inGame = true;
         inMatchMaking = false;
@@ -36,33 +36,40 @@ public class Player {
         MatchMaking.join(this);
     }
     public void play(PlayMessage msg) {
-        currentGame.play(this,msg.row(),msg.col());
+        if(!msg.symbol().equals(this.gameData.symbol()))
+            throw new IllegalActionException();
+
+        this.gameData.currentGame().play(this,msg.row(),msg.col());
     }
-    public void gameStarted() {
+    public void gameStarted(GameData data) {
         inMatchMaking = false;
-        informChannel(new GameStartedMessage());
+        this.gameData = data;
+        informChannel(new GameStartedMessage(data.symbol()));
     }
     public void playMade(PlayMessage msg) {
         informChannel(msg);
     }
     public void win() {
         wins++;
+        //some duplication
+        this.gameData = null;
+        inGame = false;
         informChannel(new WinMessage());
-        leaveGame();
     }
     public void lose() {
         losses++;
+        //some duplication
+        this.gameData = null;
+        inGame = false;
         informChannel(new LoseMessage());
-        leaveGame();
     }
     public void leaveGame() {
         if(inGame) {
-            currentGame.quit(this);
+            this.gameData.currentGame().quit(this);
         }
+        //some duplication
         inGame = false;
-        currentGame = null;
-        opponent = null;
-        symbol = null;
+        gameData = null;
     }
 
     public void leaveMatchMaking() {
@@ -72,7 +79,7 @@ public class Player {
     //getters
 
     public Player opponent() {
-        return opponent;
+        return this.gameData.opponent();
     }
     public boolean isInGame() {
         return inGame;
@@ -81,21 +88,6 @@ public class Player {
         return inMatchMaking;
     }
     public GameSymbol symbol() {
-        return symbol;
-    }
-
-    public Game currentGame() {
-        return currentGame;
-    }
-
-
-    // setters
-
-    public void setOpponent(Player opponent) {
-        this.opponent = opponent;
-    }
-
-    public void setSymbol(GameSymbol symbol) {
-        this.symbol = symbol;
+        return this.gameData.symbol();
     }
 }

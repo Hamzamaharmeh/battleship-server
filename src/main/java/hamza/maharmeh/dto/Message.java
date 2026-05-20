@@ -23,7 +23,6 @@ import static hamza.maharmeh.dto.MessageType.*;
         @JsonSubTypes.Type(value = QuitMessage.class, name = "QUIT")
 })
 public class Message {
-    @JsonProperty
     @JsonFormat(with = JsonFormat.Feature.ACCEPT_CASE_INSENSITIVE_PROPERTIES)
     private final MessageType type;
 

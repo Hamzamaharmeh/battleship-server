@@ -36,6 +36,7 @@ public class MessageHandler extends SimpleChannelInboundHandler<Message> {
             }
 
         }
+        ctx.fireChannelRead(msg);
     }
 
     @Override

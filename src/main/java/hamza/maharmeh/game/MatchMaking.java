@@ -14,8 +14,8 @@ public class MatchMaking {
         if(!queue.isEmpty()) {
             Player player1 = queue.poll();
             Game game =new Game();
-            player.join(game);
             player1.join(game);
+            player.join(game);
             game.start();
         }else {
             queue.add(player);
