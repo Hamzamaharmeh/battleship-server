@@ -16,10 +16,18 @@ import io.netty.handler.codec.http.cors.CorsHandler;
 import io.netty.handler.codec.http.websocketx.WebSocketServerProtocolHandler;
 import io.netty.util.concurrent.DefaultEventExecutorGroup;
 import io.netty.util.concurrent.EventExecutorGroup;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
+@Component
 public class WebSocketServerInitilizer extends ChannelInitializer<Channel> {
 
     private final EventExecutorGroup eventExecutorGroup = new DefaultEventExecutorGroup(1);
+    private final AuthenticationHandler authHandler;
+
+    public WebSocketServerInitilizer(AuthenticationHandler authHandler) {
+        this.authHandler = authHandler;
+    }
     @Override
     protected void initChannel(Channel ch) throws Exception {
         ch.attr(ChannelAttributes.player).set(new Player(ch));
@@ -35,6 +43,7 @@ public class WebSocketServerInitilizer extends ChannelInitializer<Channel> {
                 new WebSocketServerProtocolHandler("/websocket"),
                 new TextFrameHandler(),
                 new InMessageLogger(),
+                authHandler,
                 new MessageHandler(),
                 new MessageEchoHandler(),
                 new ExceptionHandler(),

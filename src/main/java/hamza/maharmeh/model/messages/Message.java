@@ -1,12 +1,7 @@
-package hamza.maharmeh.dto;
+package hamza.maharmeh.model.messages;
 
 import com.fasterxml.jackson.annotation.*;
-import tools.jackson.databind.annotation.JsonDeserialize;
-import tools.jackson.databind.annotation.JsonPOJOBuilder;
 
-import java.util.HashMap;
-import java.util.Map;
-import static hamza.maharmeh.dto.MessageType.*;
 @JsonTypeInfo(
         use = JsonTypeInfo.Id.NAME,
         include = JsonTypeInfo.As.EXISTING_PROPERTY,

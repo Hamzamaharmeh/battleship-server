@@ -1,8 +1,7 @@
 package hamza.maharmeh.handlers.inbound;
 
-import hamza.maharmeh.dto.Message;
+import hamza.maharmeh.model.messages.Message;
 import io.netty.channel.ChannelHandlerContext;
-import io.netty.channel.ChannelInboundHandlerAdapter;
 import io.netty.channel.SimpleChannelInboundHandler;
 
 import java.util.logging.Logger;

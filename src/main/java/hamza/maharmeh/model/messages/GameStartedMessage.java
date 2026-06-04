@@ -1,4 +1,4 @@
-package hamza.maharmeh.dto;
+package hamza.maharmeh.model.messages;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;

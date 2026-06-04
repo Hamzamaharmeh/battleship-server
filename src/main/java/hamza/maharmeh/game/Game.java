@@ -1,8 +1,7 @@
 package hamza.maharmeh.game;
 
-import hamza.maharmeh.dto.PlayMessage;
+import hamza.maharmeh.model.messages.PlayMessage;
 import hamza.maharmeh.exceptions.IllegalActionException;
-import io.netty.channel.Channel;
 
 import java.util.Arrays;
 
@@ -18,16 +17,12 @@ public class Game {
     private final int winCount = 3;
     private boolean gameIsOver = false;
     private boolean gameStarted = false; // might not need it;
-    // mark for deletion
-    public Game(Channel channel1, Channel channel2) {
-        grid = new GameSymbol[5][5];
-        Arrays.stream(grid).forEach(row -> Arrays.fill(row,GameSymbol.NONE));
-    }
 
     public Game() {
         grid = new GameSymbol[5][5];
         Arrays.stream(grid).forEach(row -> Arrays.fill(row,GameSymbol.NONE));
     }
+
     public void start() {
         GameData p1Data = new GameData(player2,this,GameSymbol.X);
         GameData p2Data = new GameData(player1,this,GameSymbol.O);
@@ -47,21 +42,37 @@ public class Game {
         GameSymbol symbol = player.symbol();
         grid[row][col] =  symbol;
 
-        if(isWinning(row,col)) {
-            gameIsOver = true;
-            player.win();
-            player.opponent().lose();
-            return;
-        }
 
         var msg = new PlayMessage(row,col,symbol);
         player.opponent().playMade(msg);
         this.turn = player.opponent();
+
+        if(isWinning(row,col)) {
+            gameIsOver = true;
+            win(player);
+            return;
+        }
+
     }
 
     public void quit(Player player) {
+        lose(player);
+    }
+    private void lose(Player player) {
         player.lose();
-        player.opponent().win();
+        if(player.equals(player1)) {
+            player2.win();
+        }else {
+            player1.win();
+        }
+    }
+    private void win(Player player) {
+        player.win();
+        if(player.equals(player1)) {
+            player2.lose();
+        }else {
+            player1.lose();
+        }
     }
     public synchronized void join(Player player) {
         if(this.player1 == null) {
@@ -72,14 +83,19 @@ public class Game {
     }
     // add the diagonal support later
     private boolean isWinning(int row, int col) {
+        int diag1 = Math.min(row,col);
+        int diag2 = Math.min(row,width - col);
         return checkLine(0,col,1,0,grid[row][col]) ||
-                checkLine(row,0,0,1,grid[row][col]) ;
+                checkLine(row,0,0,1,grid[row][col]) ||
+                checkLine(row - diag1, col - diag1,1,1,grid[row][col]) ||
+                checkLine(row - diag2, col + diag2, 1,-1,grid[row][col]);
     }
     private boolean checkLine(int startRow, int startCol, int dRow,int dCol,GameSymbol symbol) {
         int count = 0;
         while(count < this.winCount
                 && startRow < this.width && startRow >= 0
                 && startCol < this.height && startCol >= 0) {
+
             if(grid[startRow][startCol].equals(symbol)) {
                 count++;
             }else {

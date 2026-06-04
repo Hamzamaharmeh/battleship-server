@@ -1,10 +1,8 @@
 package hamza.maharmeh.handlers.inbound;
 
-import hamza.maharmeh.dto.Message;
+import hamza.maharmeh.model.messages.AuthenticationMessage;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
-import io.netty.handler.codec.http.websocketx.TextWebSocketFrame;
-import tools.jackson.databind.ObjectMapper;
 
 public class ExceptionHandler extends ChannelInboundHandlerAdapter {
 
@@ -14,4 +12,10 @@ public class ExceptionHandler extends ChannelInboundHandlerAdapter {
         IO.println(cause.getMessage());
     }
 
+    @Override
+    public void userEventTriggered(ChannelHandlerContext ctx, Object evt) throws Exception {
+        if(evt instanceof AuthenticationMessage) {
+            ctx.pipeline().remove(AuthenticationHandler.class);
+        }
+    }
 }

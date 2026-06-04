@@ -1,4 +1,4 @@
-package hamza.maharmeh.dto;
+package hamza.maharmeh.model.messages;
 
 public enum MessageType {
     PLAY,
@@ -7,5 +7,6 @@ public enum MessageType {
     GAME_STARTED,
     JOIN,
     QUIT,
-    CANCEL_JOIN
+    CANCEL_JOIN,
+    AUTH
 }

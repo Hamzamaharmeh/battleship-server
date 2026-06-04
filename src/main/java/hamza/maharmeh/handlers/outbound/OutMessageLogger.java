@@ -1,6 +1,6 @@
 package hamza.maharmeh.handlers.outbound;
 
-import hamza.maharmeh.dto.Message;
+import hamza.maharmeh.model.messages.Message;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelOutboundHandlerAdapter;
 import io.netty.channel.ChannelPromise;

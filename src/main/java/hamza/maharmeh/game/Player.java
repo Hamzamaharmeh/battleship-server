@@ -1,7 +1,7 @@
 package hamza.maharmeh.game;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import hamza.maharmeh.dto.*;
+import hamza.maharmeh.model.messages.*;
 import hamza.maharmeh.exceptions.IllegalActionException;
 import io.netty.channel.Channel;
 
@@ -46,36 +46,35 @@ public class Player {
         this.gameData = data;
         informChannel(new GameStartedMessage(data.symbol()));
     }
+    private void gameEnded() {
+        inGame = false;
+        this.gameData = null;
+    }
     public void playMade(PlayMessage msg) {
         informChannel(msg);
     }
     public void win() {
         wins++;
-        //some duplication
-        this.gameData = null;
-        inGame = false;
+        gameEnded();
         informChannel(new WinMessage());
     }
     public void lose() {
         losses++;
-        //some duplication
-        this.gameData = null;
-        inGame = false;
+        gameEnded();
         informChannel(new LoseMessage());
     }
     public void leaveGame() {
         if(inGame) {
             this.gameData.currentGame().quit(this);
+            gameEnded();
         }
-        //some duplication
-        inGame = false;
-        gameData = null;
     }
 
     public void leaveMatchMaking() {
         MatchMaking.leave(this);
         inMatchMaking = false;
     }
+
     //getters
 
     public Player opponent() {

@@ -1,10 +1,8 @@
 package hamza.maharmeh.handlers.inbound;
 
-import hamza.maharmeh.dto.Message;
-import hamza.maharmeh.dto.MessageType;
-import hamza.maharmeh.dto.PlayMessage;
-import hamza.maharmeh.game.Game;
-import hamza.maharmeh.game.MatchMaking;
+import hamza.maharmeh.model.messages.Message;
+import hamza.maharmeh.model.messages.MessageType;
+import hamza.maharmeh.model.messages.PlayMessage;
 import hamza.maharmeh.game.Player;
 import hamza.maharmeh.handlers.ChannelAttributes;
 import io.netty.channel.Channel;
