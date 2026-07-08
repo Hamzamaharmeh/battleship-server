@@ -1,0 +1,27 @@
+package hamza.maharmeh.gameServer.handlers.inbound;
+
+import hamza.maharmeh.dto.messages.AuthenticationMessage;
+import hamza.maharmeh.gameServer.handlers.events.AuthSuccessEvent;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.ChannelInboundHandlerAdapter;
+import org.springframework.security.authentication.BadCredentialsException;
+
+public class ExceptionHandler extends ChannelInboundHandlerAdapter {
+
+    @Override
+    public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) throws Exception {
+        // don't do anything for now
+        IO.println(cause.getMessage());
+
+        if(cause instanceof BadCredentialsException) {
+            ctx.channel().write();
+        }
+    }
+
+    @Override
+    public void userEventTriggered(ChannelHandlerContext ctx, Object evt) throws Exception {
+        if(evt instanceof AuthSuccessEvent) {
+            ctx.pipeline().remove(AuthenticationHandler.class);
+        }
+    }
+}

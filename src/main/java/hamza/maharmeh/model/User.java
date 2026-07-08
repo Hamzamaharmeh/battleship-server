@@ -1,49 +1,67 @@
 package hamza.maharmeh.model;
 
+import hamza.maharmeh.dto.RegisterRequest;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Set;
 
 @Entity
-@NoArgsConstructor
-@AllArgsConstructor
-@Getter
 @Table(name = "users")
 public class User implements UserDetails {
-
     @Id
+    private String email;
     private String username;
-    private String password;
-    private int wins;
-    private int losses;
+    private String hashedPassword;
+    private boolean isAccountNonExpired;
+    private boolean isAccountNonLocked;
+    private boolean isCredentialsNonExpired;
+    private boolean isEnabled;
 
-    @Override
-    public List<GrantedAuthority> getAuthorities() {
-        return new ArrayList<>();
+    Set<GrantedAuthority> authorities;
+
+
+    public static User getUnAuthenticatedUser(String email,String username,String  hashedPassword) {
+        User user = new User();
+        user.email = email;
+        user.username = username;
+        user.hashedPassword = hashedPassword;
+        user.isAccountNonExpired = true;
+        user.isAccountNonLocked = true;
+        user.isCredentialsNonExpired = true;
+        user.isEnabled = false;
+        return user;
     }
     @Override
-    public boolean isAccountNonLocked() {
-        return true;
+    public Set<GrantedAuthority> getAuthorities() {
+        return authorities;
+    }
+
+    @Override
+    public String getPassword() {
+        return hashedPassword;
+    }
+    @Override
+    public String getUsername() {
+        return email;
     }
     @Override
     public boolean isAccountNonExpired() {
-        return true;
+        return isAccountNonExpired;
     }
-
     @Override
-    public boolean isEnabled() {
-        return true;
+    public boolean isAccountNonLocked() {
+        return isAccountNonLocked;
     }
     @Override
     public boolean isCredentialsNonExpired() {
-        return true;
+        return isCredentialsNonExpired;
+    }
+    @Override
+    public boolean isEnabled() {
+        return isEnabled;
     }
 }

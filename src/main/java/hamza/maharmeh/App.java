@@ -1,40 +1,30 @@
 package hamza.maharmeh;
 
-import hamza.maharmeh.service.JwtService;
-import io.netty.bootstrap.ServerBootstrap;
-import io.netty.channel.ChannelFuture;
-import io.netty.channel.EventLoopGroup;
-import io.netty.channel.nio.NioEventLoopGroup;
-import io.netty.channel.sctp.nio.NioSctpServerChannel;
-import io.netty.channel.socket.nio.NioServerSocketChannel;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
+import hamza.maharmeh.gameServer.Server;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.WebApplicationType;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 /**
  * Hello world!
  *
  */
-@Component
-public class App {
-    private final int port = 8080;
-    private final WebSocketServerInitilizer webSocketServerInitilizer;
+@SpringBootApplication
+public class App implements CommandLineRunner {
 
-    public App(WebSocketServerInitilizer webSocketServerInitilizer) {
-        this.webSocketServerInitilizer = webSocketServerInitilizer;
+    private final Server server;
+    public App(Server server) {
+        this.server = server;
+    }
+    public static void main(String[]args)throws Exception {
+        SpringApplication app = new SpringApplication(App.class);
+        app.setWebApplicationType(WebApplicationType.NONE);
+        app.run(args);
     }
 
-    private void start() throws Exception {
-        EventLoopGroup group = new NioEventLoopGroup();
-        try {
-            ServerBootstrap bootstrap = new ServerBootstrap();
-            bootstrap.group(group)
-                    .channel(NioServerSocketChannel.class)
-                    .childHandler(webSocketServerInitilizer);
-
-            ChannelFuture f = bootstrap.bind(port).sync();
-            f.channel().closeFuture().sync();
-        }finally {
-            group.shutdownGracefully().sync();
-        }
+    @Override
+    public void run(String... args) throws Exception {
+        server.start();
     }
 }

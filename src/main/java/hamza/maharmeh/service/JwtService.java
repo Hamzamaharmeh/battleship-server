@@ -6,7 +6,6 @@ import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
@@ -20,30 +19,22 @@ public class JwtService {
     // set it to one hour or something
     private int expirationTime;
     private String SECRET_KEY;
-    private String buildToken(UserDetails user) {
+    private String buildToken(String subject) {
         return Jwts.builder()
-                .subject(user.getUsername())
+                .subject(subject)
                 .issuedAt(new Date(System.currentTimeMillis()))
                 .expiration(new Date(System.currentTimeMillis() + expirationTime))
                 .signWith(getSignInKey())
                 .compact();
-    }
-    public boolean isTokenValid(String token,UserDetails user) {
-        final String username = extractUsername(token);
-        return username.equals(user.getUsername())
-                 && !isTokenExpired(token);
-    }
-    public boolean isTokenValid(String token) {
-        return !isTokenExpired(token);
-    }
-    public String extractUsername(String token) {
-        return extractClaim(token, Claims::getSubject);
     }
     public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
         Claims claims = extractAllClaims(token);
         return claimsResolver.apply(claims);
     }
 
+    public String getSubject(String token) {
+        return extractClaim(token, Claims::getSubject);
+    }
     public Claims extractAllClaims(String token) {
         return Jwts.parser()
                 .verifyWith(getSignInKey())
@@ -54,8 +45,5 @@ public class JwtService {
     public SecretKey getSignInKey() {
         byte[] keyBytes = Decoders.BASE64.decode(SECRET_KEY);
         return Keys.hmacShaKeyFor(keyBytes);
-    }
-    private boolean isTokenExpired(String token) {
-        return extractClaim(token,Claims::getExpiration).before(new Date());
     }
 }

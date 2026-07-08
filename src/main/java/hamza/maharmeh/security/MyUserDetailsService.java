@@ -4,21 +4,18 @@ import hamza.maharmeh.repository.UserRepository;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.security.provisioning.UserDetailsManager;
 import org.springframework.stereotype.Component;
 
-// Should I use a userDetailsManager ??
 @Component
 public class MyUserDetailsService implements UserDetailsService {
 
-    private final UserRepository userRepo;
-
+    private final UserRepository userRepository;
     public MyUserDetailsService(UserRepository userRepository) {
-        this.userRepo = userRepository;
-    }
-    public UserDetails loadUserByUsername(String username) {
-        return userRepo.findByUsername(username)
-                .orElseThrow(() -> new UsernameNotFoundException(""));
+        this.userRepository = userRepository;
     }
 
+    @Override
+    public UserDetails loadUserByUsername(String email) {
+        return userRepository.findById(email).orElseThrow(() -> new UsernameNotFoundException("Email " + email + " not found"));
+    }
 }
