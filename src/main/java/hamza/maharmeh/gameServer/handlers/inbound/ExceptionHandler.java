@@ -1,6 +1,5 @@
 package hamza.maharmeh.gameServer.handlers.inbound;
 
-import hamza.maharmeh.dto.messages.AuthenticationMessage;
 import hamza.maharmeh.gameServer.handlers.events.AuthSuccessEvent;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;

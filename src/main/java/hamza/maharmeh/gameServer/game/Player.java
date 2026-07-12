@@ -2,13 +2,31 @@ package hamza.maharmeh.gameServer.game;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import hamza.maharmeh.dto.messages.*;
-import hamza.maharmeh.gameServer.game.battleship.BattleshipGame;
 import hamza.maharmeh.model.PlayerData;
 import io.netty.channel.Channel;
+import lombok.Getter;
+import lombok.Setter;
 
 public class Player {
 
-    public void receiveMessage(Message msg){
+    // Old methods
+    @JsonIgnore
+    private final Channel channel;
+    private final PlayerData playerData;
+    @Getter
+    private boolean inGame = false;
+    @Getter
+    private boolean inMatchMaking = false;
+    @Setter
+    protected GameData gameData;
+
+    public Player(Channel channel,PlayerData playerData) {
+        this.channel = channel;
+        this.playerData = playerData;
+    }
+
+
+    public void receiveMessageFromClient(Message msg){
         switch(msg.type()) {
             case MessageType.JOIN -> joinMatchMaking();
             case MessageType.PLAY -> play((PlayMessage) msg);
@@ -16,31 +34,19 @@ public class Player {
             case MessageType.QUIT -> quitGame();
         }
     }
-    public void sendMessage(Message msg) {
-
-    }
-    // Old methods
-    @JsonIgnore
-    private final Channel channel;
-    private final PlayerData playerData;
-    private boolean inGame = false;
-    private boolean inMatchMaking = false;
-    private GameData gameData;
-
-    public Player(Channel channel,PlayerData playerData) {
-        this.channel = channel;
-        this.playerData = playerData;
+    public void receiveMessageFromGame(Message msg) {
+        switch(msg.type()) {
+            case MessageType.WIN: win();
+            case MessageType.LOSE: lose();
+        }
+        channel.pipeline().writeAndFlush(msg);
     }
 
-    public void join(BattleshipGame game) {
+    public void join(TurnBasedTwoPlayersGame game) {
         game.join(this);
         inGame = true;
         inMatchMaking = false;
     }
-    private void informChannel(Message message) {
-        channel.pipeline().writeAndFlush(message);
-    }
-
 
     private void joinMatchMaking() {
         if(!inMatchMaking){
@@ -51,27 +57,17 @@ public class Player {
     private void play(PlayMessage msg) {
         this.gameData.currentGame().play(this,msg);
     }
-    public void gameStarted(GameData data) {
-        inMatchMaking = false;
-        this.gameData = data;
-        informChannel(new GameStartedMessage());
-    }
     private void gameEnded() {
         inGame = false;
         this.gameData = null;
     }
-    public void playMade(PlayMessage msg) {
-        informChannel(msg);
-    }
-    public void win() {
+    private void win() {
         playerData.incrementWins();
         gameEnded();
-        informChannel(new WinMessage());
     }
-    public void lose() {
+    private void lose() {
         playerData.incrementLosses();
         gameEnded();
-        informChannel(new LoseMessage());
     }
     private void quitGame() {
         if(inGame) {
@@ -90,11 +86,5 @@ public class Player {
 
     public Player opponent() {
         return this.gameData.opponent();
-    }
-    public boolean isInGame() {
-        return inGame;
-    }
-    public boolean isInMatchMaking() {
-        return inMatchMaking;
     }
 }

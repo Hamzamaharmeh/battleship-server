@@ -1,6 +1,7 @@
 package hamza.maharmeh.dto.messages;
 
 import com.fasterxml.jackson.annotation.*;
+import hamza.maharmeh.gameServer.game.battleship.messages.BoardSetupMessage;
 
 @JsonTypeInfo(
         use = JsonTypeInfo.Id.NAME,
@@ -9,21 +10,24 @@ import com.fasterxml.jackson.annotation.*;
         visible = true
 )
 @JsonSubTypes({
-        @JsonSubTypes.Type(value = CancelJoinMessage.class, name = "CANCEL_JOIN"),
-        @JsonSubTypes.Type(value = GameStartedMessage.class, name = "GAME_STARTED"),
-        @JsonSubTypes.Type(value = JoinMessage.class, name = "JOIN"),
-        @JsonSubTypes.Type(value = LoseMessage.class, name = "LOSE"),
-        @JsonSubTypes.Type(value = WinMessage.class, name = "WIN"),
         @JsonSubTypes.Type(value = PlayMessage.class, name = "PLAY"),
-        @JsonSubTypes.Type(value = QuitMessage.class, name = "QUIT")
+        @JsonSubTypes.Type(value = BoardSetupMessage.class, name = "BOARD_SETUP")
 })
 public class Message {
     @JsonFormat(with = JsonFormat.Feature.ACCEPT_CASE_INSENSITIVE_PROPERTIES)
     private final MessageType type;
+    private final String info;
+    @JsonCreator
+    public Message(@JsonProperty("type")  MessageType type) {
+        this.type = type;
+        this.info = "";
+    }
 
     @JsonCreator
-    protected Message(@JsonProperty("type")  MessageType type) {
+    public Message(@JsonProperty("type") MessageType type,
+                   @JsonProperty("info")  String info) {
         this.type = type;
+        this.info = info;
     }
 
     public MessageType type() {

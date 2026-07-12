@@ -8,5 +8,10 @@ public enum MessageType {
     JOIN,
     QUIT,
     CANCEL_JOIN,
-    AUTH
+    OK, NOT_OK,
+
+
+    // battle ship messages
+    // I don't know if putting them here is a good idea or no
+    BOARD_SETUP
 }

@@ -8,6 +8,7 @@ import java.util.Queue;
 public class MatchMaking {
     private final static Queue<Player> queue = new ArrayDeque<>();
 
+    // the queuing algorithm could be more sophisticated
     public static synchronized void join(Player player) {
         if(!queue.isEmpty()) {
             Player player1 = queue.poll();
