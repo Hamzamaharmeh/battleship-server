@@ -25,6 +25,9 @@ public class BattleshipBoard {
         }
         filled = true;
     }
+    public boolean isTileHit(int row, int col) {
+        return hitGrid[row][col];
+    }
     public boolean hitTile(int row, int col) {
         if(hitGrid[row][col] || shipGrid[row][col] == null){
             lastHitShip = Optional.empty();

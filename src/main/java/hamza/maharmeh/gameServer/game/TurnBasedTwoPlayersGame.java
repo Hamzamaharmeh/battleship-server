@@ -5,7 +5,7 @@ import hamza.maharmeh.dto.messages.MessageType;
 import hamza.maharmeh.dto.messages.PlayMessage;
 import hamza.maharmeh.exceptions.IllegalActionException;
 
-public abstract class TurnBasedTwoPlayersGame<P extends Player> {
+public abstract class TurnBasedTwoPlayersGame<G extends GameData<G,P>, P extends Player<G,P>> {
     private P player1;
     private P player2;
     private P turn;
@@ -16,13 +16,13 @@ public abstract class TurnBasedTwoPlayersGame<P extends Player> {
     protected abstract  void changeGameState(P player, PlayMessage playMessage);
     protected abstract boolean isMoveLegal(P player, PlayMessage playMessage);
     protected abstract boolean isWinning(P player,PlayMessage playMessage);
-    protected abstract GameData createGameData(P player,P opponent);
+    protected abstract G createGameData(P player,P opponent);
     protected abstract void initialSetup(P player1, P player2);
     protected abstract void sendMessagesAfterPlay(P player1, P opponent);
 
     public void start() {
-        GameData p1Data = createGameData(player1,player2);
-        GameData p2Data = createGameData(player2,player1);
+        var p1Data = createGameData(player1,player2);
+        var p2Data = createGameData(player2,player1);
         this.player1.receiveMessageFromGame(new Message(MessageType.GAME_STARTED));
         this.player1.setGameData(p1Data);
         this.player2.setGameData(p2Data);

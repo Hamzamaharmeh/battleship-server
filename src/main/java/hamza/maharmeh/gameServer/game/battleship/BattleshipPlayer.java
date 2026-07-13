@@ -11,7 +11,7 @@ import io.netty.channel.Channel;
 import java.util.Objects;
 
 
-public class BattleshipPlayer extends Player {
+public class BattleshipPlayer extends Player<BattleshipGameData,BattleshipPlayer> {
 
     public BattleshipPlayer(Channel channel, PlayerData playerData) {
         super(channel,playerData);
@@ -27,6 +27,10 @@ public class BattleshipPlayer extends Player {
     }
 
     public BattleshipBoard board() {
-        return ((BattleshipGameData)(this.gameData)).board();
+        return this.gameData.board();
+    }
+
+    protected BattleshipPlayer self() {
+        return this;
     }
 }

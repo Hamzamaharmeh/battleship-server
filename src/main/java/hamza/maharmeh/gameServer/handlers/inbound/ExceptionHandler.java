@@ -1,5 +1,8 @@
 package hamza.maharmeh.gameServer.handlers.inbound;
 
+import hamza.maharmeh.dto.messages.Message;
+import hamza.maharmeh.dto.messages.MessageType;
+import hamza.maharmeh.exceptions.IllegalActionException;
 import hamza.maharmeh.gameServer.handlers.events.AuthSuccessEvent;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
@@ -14,6 +17,8 @@ public class ExceptionHandler extends ChannelInboundHandlerAdapter {
 
         if(cause instanceof BadCredentialsException) {
             ctx.channel().write();
+        }else if(cause instanceof IllegalActionException) {
+            ctx.channel().writeAndFlush(new Message(MessageType.NOT_OK));
         }
     }
 

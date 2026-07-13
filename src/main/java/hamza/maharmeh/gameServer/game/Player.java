@@ -7,9 +7,8 @@ import io.netty.channel.Channel;
 import lombok.Getter;
 import lombok.Setter;
 
-public class Player {
+public abstract class Player<G extends GameData<G,P>,P extends Player<G,P>> {
 
-    // Old methods
     @JsonIgnore
     private final Channel channel;
     private final PlayerData playerData;
@@ -18,7 +17,7 @@ public class Player {
     @Getter
     private boolean inMatchMaking = false;
     @Setter
-    protected GameData gameData;
+    protected G gameData;
 
     public Player(Channel channel,PlayerData playerData) {
         this.channel = channel;
@@ -42,12 +41,13 @@ public class Player {
         channel.pipeline().writeAndFlush(msg);
     }
 
-    public void join(TurnBasedTwoPlayersGame game) {
-        game.join(this);
+    public void join(TurnBasedTwoPlayersGame<G,P> game) {
+        game.join(this.self());
         inGame = true;
         inMatchMaking = false;
     }
 
+    protected abstract P self();
     private void joinMatchMaking() {
         if(!inMatchMaking){
             inMatchMaking = true;
@@ -55,7 +55,7 @@ public class Player {
         }
     }
     private void play(PlayMessage msg) {
-        this.gameData.currentGame().play(this,msg);
+        this.gameData.currentGame().play(this.self(),msg);
     }
     private void gameEnded() {
         inGame = false;
@@ -71,7 +71,7 @@ public class Player {
     }
     private void quitGame() {
         if(inGame) {
-            this.gameData.currentGame().quit(this);
+            this.gameData.currentGame().quit(this.self());
             gameEnded();
         }
     }
@@ -84,7 +84,7 @@ public class Player {
 
     //getters
 
-    public Player opponent() {
+    public P opponent() {
         return this.gameData.opponent();
     }
 }

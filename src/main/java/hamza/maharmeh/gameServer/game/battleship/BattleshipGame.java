@@ -11,7 +11,7 @@ import hamza.maharmeh.gameServer.game.battleship.messages.ShotResult;
 import hamza.maharmeh.gameServer.game.battleship.ships.BattleshipBoard;
 
 
-public class BattleshipGame extends TurnBasedTwoPlayersGame<BattleshipPlayer> {
+public class BattleshipGame extends TurnBasedTwoPlayersGame<BattleshipGameData,BattleshipPlayer> {
 
 
     private boolean settingUp;
@@ -25,20 +25,23 @@ public class BattleshipGame extends TurnBasedTwoPlayersGame<BattleshipPlayer> {
 
     }
     @Override
-    protected GameData createGameData(BattleshipPlayer player,BattleshipPlayer opponent) {
+    protected BattleshipGameData createGameData(BattleshipPlayer player,BattleshipPlayer opponent) {
         return new BattleshipGameData(opponent,this,new BattleshipBoard());
     }
 
     @Override
     protected boolean isMoveLegal(BattleshipPlayer player, PlayMessage playMessage) {
-        return !settingUp;
+        return !settingUp &&
+                playMessage.row() >= 0 && playMessage.row() < 10 &&
+                playMessage.col() >= 0 && playMessage.col() < 10 &&
+                !player.opponent().board().isTileHit(playMessage.row(), playMessage.col());
     }
 
     @Override
     protected void changeGameState(BattleshipPlayer player, PlayMessage playMessage) {
         int row = playMessage.row();
         int col = playMessage.col();
-        var opponent = (BattleshipPlayer)player.opponent();
+        var opponent = player.opponent();
         boolean hit = opponent.board().hitTile(row,col);
         ShotResult result;
         if(hit && opponent.board().wasPrevSunk()) {
@@ -57,7 +60,7 @@ public class BattleshipGame extends TurnBasedTwoPlayersGame<BattleshipPlayer> {
     }
     @Override
     protected boolean isWinning(BattleshipPlayer player,PlayMessage playMessage) {
-        var opponent = (BattleshipPlayer) player.opponent();
+        var opponent = player.opponent();
         return opponent.board().getShipCount() == 0;
     }
 
@@ -66,7 +69,7 @@ public class BattleshipGame extends TurnBasedTwoPlayersGame<BattleshipPlayer> {
     // calling at the same time
     public void submitBoard(BattleshipPlayer player, BoardSetupMessage message) {
         try {
-            var opponent = (BattleshipPlayer) player.opponent();
+            BattleshipPlayer opponent = player.opponent();
             player.board().fill(message.getShipPlacements());
             sendMessageToPlayer(player,MessageType.OK);
             if(opponent.board().isReady()) this.settingUp = false;
