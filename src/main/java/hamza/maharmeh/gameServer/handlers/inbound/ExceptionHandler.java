@@ -13,12 +13,13 @@ public class ExceptionHandler extends ChannelInboundHandlerAdapter {
     @Override
     public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) throws Exception {
         // don't do anything for now
-        IO.println(cause.getMessage());
 
         if(cause instanceof BadCredentialsException) {
             ctx.channel().write();
         }else if(cause instanceof IllegalActionException) {
             ctx.channel().writeAndFlush(new Message(MessageType.NOT_OK));
+        }else {
+            ctx.channel().write(new Message(MessageType.NOT_OK, cause.getMessage()));
         }
     }
 
