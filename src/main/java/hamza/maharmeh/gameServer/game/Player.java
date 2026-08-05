@@ -1,90 +1,71 @@
 package hamza.maharmeh.gameServer.game;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import hamza.maharmeh.dto.messages.*;
-import hamza.maharmeh.model.PlayerData;
-import io.netty.channel.Channel;
 import lombok.Getter;
 import lombok.Setter;
 
-public abstract class Player<G extends GameData<G,P>,P extends Player<G,P>> {
+public class Player {
 
-    @JsonIgnore
-    private final Channel channel;
-    private final PlayerData playerData;
+    private final PlayerSession playerSession;
     @Getter
     private boolean inGame = false;
     @Getter
-    private boolean inMatchMaking = false;
     @Setter
-    protected G gameData;
+    private boolean inMatchMaking = false;
 
-    public Player(Channel channel,PlayerData playerData) {
-        this.channel = channel;
-        this.playerData = playerData;
+    @Setter
+    @Getter
+    protected GameData gameData;
+
+    public Player(PlayerSession playerSession) {
+        this.playerSession = playerSession;
     }
 
-
-    public void receiveMessageFromClient(Message msg){
-        switch(msg.type()) {
-            case MessageType.JOIN -> joinMatchMaking();
-            case MessageType.PLAY -> play((PlayMessage) msg);
-            case MessageType.CANCEL_JOIN -> cancelMatchMaking();
-            case MessageType.QUIT -> quitGame();
-        }
-    }
     public void receiveMessageFromGame(Message msg) {
         switch(msg.type()) {
-            case MessageType.WIN: win();
-            case MessageType.LOSE: lose();
+            case MessageType.WIN:
+            case MessageType.LOSE: {
+                gameEnded();
+                playerSession.receiveMessageFromPlayer(msg);
+            }
         }
-        channel.pipeline().writeAndFlush(msg);
     }
 
-    public void join(TurnBasedTwoPlayersGame<G,P> game) {
-        game.join(this.self());
+    public void messageReceived(Message msg) {
+        switch (msg.type()) {
+            case PLAY -> play((PlayMessage)msg);
+            case QUIT -> quitGame();
+            default ->
+                this.getGameData().currentGame().receiveMessageFromPlayer(this,msg);
+
+        }
+    }
+    public void joinGame(TurnBasedTwoPlayersGame game) {
+        game.join(this);
         inGame = true;
         inMatchMaking = false;
     }
 
-    protected abstract P self();
-    private void joinMatchMaking() {
-        if(!inMatchMaking){
-            inMatchMaking = true;
-            MatchMaking.join(this);
-        }
-    }
     private void play(PlayMessage msg) {
-        this.gameData.currentGame().play(this.self(),msg);
+        this.gameData.currentGame().play(this,msg);
     }
+
     private void gameEnded() {
         inGame = false;
         this.gameData = null;
     }
-    private void win() {
-        playerData.incrementWins();
-        gameEnded();
-    }
-    private void lose() {
-        playerData.incrementLosses();
-        gameEnded();
-    }
     private void quitGame() {
         if(inGame) {
-            this.gameData.currentGame().quit(this.self());
+            this.gameData.currentGame().quit(this);
             gameEnded();
         }
     }
 
-    private void cancelMatchMaking() {
-        MatchMaking.leave(this);
-        inMatchMaking = false;
-    }
-
-
     //getters
-
-    public P opponent() {
+    public Player opponent() {
         return this.gameData.opponent();
+    }
+    public boolean inGame() {
+        return this.inGame;
     }
 }

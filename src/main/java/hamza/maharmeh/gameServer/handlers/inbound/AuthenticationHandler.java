@@ -1,6 +1,8 @@
 package hamza.maharmeh.gameServer.handlers.inbound;
 
+import hamza.maharmeh.gameServer.game.MatchMaking;
 import hamza.maharmeh.gameServer.game.Player;
+import hamza.maharmeh.gameServer.game.PlayerSession;
 import hamza.maharmeh.gameServer.handlers.ChannelAttributes;
 import hamza.maharmeh.gameServer.handlers.events.AuthSuccessEvent;
 import hamza.maharmeh.model.PlayerData;
@@ -17,8 +19,11 @@ import org.springframework.stereotype.Component;
 public class AuthenticationHandler extends ChannelInboundHandlerAdapter {
 
     private final PlayerDataService playerDataService;
-    public AuthenticationHandler(PlayerDataService playerDataService) {
+    private final MatchMaking matchMaking;
+    public AuthenticationHandler(PlayerDataService playerDataService,
+                                 MatchMaking matchMaking) {
         this.playerDataService = playerDataService;
+        this.matchMaking = matchMaking;
     }
     @Override
     public void channelRead(ChannelHandlerContext ctx, Object msg) throws Exception {
@@ -26,10 +31,10 @@ public class AuthenticationHandler extends ChannelInboundHandlerAdapter {
             if(request.headers().contains(HttpHeaderNames.AUTHORIZATION)){
                 String token = request.headers().get(HttpHeaderNames.AUTHORIZATION).substring("Bearer ".length());
 
-                // a database request is running in that method
+                // TODO a database request is running in that method
                 PlayerData data = playerDataService.getDataFromToken(token);
 
-                ctx.channel().attr(ChannelAttributes.player).set(new Player(ctx.channel(), data));
+                ctx.channel().attr(ChannelAttributes.playerSession).set(new PlayerSession(ctx.channel(),matchMaking, data));
                 ctx.fireUserEventTriggered(new AuthSuccessEvent());
                 ctx.fireChannelRead(request);
             }else {

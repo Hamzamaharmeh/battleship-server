@@ -5,20 +5,21 @@ import hamza.maharmeh.dto.messages.MessageType;
 import hamza.maharmeh.dto.messages.PlayMessage;
 import hamza.maharmeh.exceptions.IllegalActionException;
 
-public abstract class TurnBasedTwoPlayersGame<G extends GameData<G,P>, P extends Player<G,P>> {
-    private P player1;
-    private P player2;
-    private P turn;
+public abstract class TurnBasedTwoPlayersGame {
+    private Player player1;
+    private Player player2;
+    private Player turn;
     private boolean gameIsOver = false;
     private boolean gameStarted = false; // might not need it;
 
 
-    protected abstract  void changeGameState(P player, PlayMessage playMessage);
-    protected abstract boolean isMoveLegal(P player, PlayMessage playMessage);
-    protected abstract boolean isWinning(P player,PlayMessage playMessage);
-    protected abstract G createGameData(P player,P opponent);
-    protected abstract void initialSetup(P player1, P player2);
-    protected abstract void sendMessagesAfterPlay(P player1, P opponent);
+    protected abstract  Message changeGameState(Player player, PlayMessage playMessage);
+    protected abstract boolean isMoveLegal(Player player, PlayMessage playMessage);
+    protected abstract boolean isWinning(Player player,PlayMessage playMessage);
+    protected abstract GameData createGameData(Player player,Player opponent);
+    protected abstract void initialSetup(Player player1, Player player2);
+    protected abstract void sendMessagesAfterPlay(Player player1, Player opponent,Message msg);
+    protected abstract void receiveMessageFromPlayer(Player player,Message msg);
 
     public void start() {
         var p1Data = createGameData(player1,player2);
@@ -30,7 +31,7 @@ public abstract class TurnBasedTwoPlayersGame<G extends GameData<G,P>, P extends
         this.turn = player1;
         initialSetup(player1, player2);
     }
-    public synchronized void join(P player) {
+    public synchronized void join(Player player) {
         if(this.player1 == null) {
             this.player1 = player;
         }else {
@@ -38,7 +39,7 @@ public abstract class TurnBasedTwoPlayersGame<G extends GameData<G,P>, P extends
         }
     }
 
-    public void play(P player,PlayMessage playMessage) {
+    public void play(Player player,PlayMessage playMessage) {
 
         if(gameIsOver ||
                 !turn.equals(player) ||
@@ -46,12 +47,8 @@ public abstract class TurnBasedTwoPlayersGame<G extends GameData<G,P>, P extends
             throw new IllegalActionException();
         }
 
-        changeGameState(player, playMessage);
-        // should the messages be sent from the change game state method
-        // or should they have their own message like sendPlayersMessages
-        // to inform them of the result of the play
-        // for now I'm going to go with a seperate method
-        sendMessagesAfterPlay(player,player.equals(player1) ? player2 : player1);
+       var msg = changeGameState(player, playMessage);
+        sendMessagesAfterPlay(player,player.equals(player1) ? player2 : player1,msg);
         this.turn = player.equals(player1) ? player2 : player1;
 
         if(isWinning(player,playMessage)) {
@@ -60,20 +57,20 @@ public abstract class TurnBasedTwoPlayersGame<G extends GameData<G,P>, P extends
         }
 
     }
-    public void quit(P player) {
+    public void quit(Player player) {
         lose(player);
     }
 
 
-    protected P getPlayer1() {
+    protected Player getPlayer1() {
         return this.player1;
     }
-    protected P getPlayer2() {
+    protected Player getPlayer2() {
         return this.player2;
     }
 
 
-    private void lose(P player) {
+    private void lose(Player player) {
         sendMessageToPlayer(player,MessageType.LOSE);
         if(player.equals(player1)) {
             sendMessageToPlayer(player2,MessageType.WIN);
@@ -82,7 +79,7 @@ public abstract class TurnBasedTwoPlayersGame<G extends GameData<G,P>, P extends
         }
     }
 
-    private void win(P player) {
+    private void win(Player player) {
         sendMessageToPlayer(player,MessageType.WIN);
         if(player.equals(player1)) {
             sendMessageToPlayer(player2,MessageType.LOSE);
@@ -90,10 +87,10 @@ public abstract class TurnBasedTwoPlayersGame<G extends GameData<G,P>, P extends
             sendMessageToPlayer(player1,MessageType.LOSE);
         }
     }
-    protected void sendMessageToPlayer(P player, Message message) {
+    protected void sendMessageToPlayer(Player player, Message message) {
         player.receiveMessageFromGame(message);
     }
-    protected void sendMessageToPlayer(P player, MessageType type) {
+    protected void sendMessageToPlayer(Player player, MessageType type) {
         player.receiveMessageFromGame(new Message(type));
     }
 }
