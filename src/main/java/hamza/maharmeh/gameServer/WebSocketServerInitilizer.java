@@ -23,14 +23,17 @@ public class WebSocketServerInitilizer extends ChannelInitializer<Channel> {
     private final EventExecutorGroup eventExecutorGroup = new DefaultEventExecutorGroup(1);
     private final AuthenticationHandler authHandler;
     private final HttpRequestHandler httpRequestHandler;
+    private final MessageToPlayerHandler messageToPlayerHandler;
 
     public WebSocketServerInitilizer(AuthenticationHandler authHandler,
-                                     HttpRequestHandler httpRequestHandler) {
+                                     HttpRequestHandler httpRequestHandler,
+                                     MessageToPlayerHandler messageToPlayerHandler) {
         this.authHandler = authHandler;
         this.httpRequestHandler = httpRequestHandler;
+        this.messageToPlayerHandler = messageToPlayerHandler;
     }
     @Override
-    protected void initChannel(Channel ch) throws Exception {
+    protected void initChannel(Channel ch) {
         CorsConfig corsConfig = CorsConfigBuilder.forAnyOrigin()
                 .allowedRequestMethods(HttpMethod.GET,HttpMethod.POST,HttpMethod.OPTIONS)
                 .allowedRequestHeaders("*")
@@ -44,17 +47,11 @@ public class WebSocketServerInitilizer extends ChannelInitializer<Channel> {
                 new WebSocketServerProtocolHandler("/websocket"),
                 new TextFrameHandler(),
                 new InMessageLogger(),
-                new MessageToPlayerHandler(),
-                // Not sure about this one
-                // Should I let the game object handle all the message calls
-                new MessageEchoHandler(),
+                messageToPlayerHandler,
                 new ExceptionHandler(),
                 // outbound
                 new MessageToFrame(),
                 new OutMessageLogger()
         );
     }
-
-
-
 }

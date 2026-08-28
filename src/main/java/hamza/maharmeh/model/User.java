@@ -1,6 +1,7 @@
 package hamza.maharmeh.model;
 
 import hamza.maharmeh.dto.RegisterRequest;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
@@ -13,6 +14,7 @@ import java.util.Set;
 @Table(name = "users")
 public class User implements UserDetails {
     @Id
+    @Column(name = "user_email")
     private String email;
     private String username;
     private String hashedPassword;

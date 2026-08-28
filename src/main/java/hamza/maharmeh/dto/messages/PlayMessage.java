@@ -1,9 +1,7 @@
 package hamza.maharmeh.dto.messages;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
-import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import hamza.maharmeh.gameServer.game.GameSymbol;
 
 public class PlayMessage extends Message {
     private final int row;

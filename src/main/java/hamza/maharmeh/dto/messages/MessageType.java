@@ -9,9 +9,12 @@ public enum MessageType {
     QUIT,
     CANCEL_JOIN,
     OK, NOT_OK,
+    DISCONNECTED,RE_CONNECTED,
+    WAIT,
 
 
     // battle ship messages
-    // I don't know if putting them here is a good idea or no
+
+    // I don't know if putting them here is a good idea
     BOARD_SETUP
 }

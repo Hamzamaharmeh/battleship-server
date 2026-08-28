@@ -19,6 +19,15 @@ public class JwtService {
     // set it to one hour or something
     private int expirationTime;
     private String SECRET_KEY;
+
+    public String buildVerificationToken() {
+        return buildToken("", 10);
+    }
+
+    private String buildToken(String subject, int expr) {
+        return "";
+    }
+
     private String buildToken(String subject) {
         return Jwts.builder()
                 .subject(subject)
@@ -27,6 +36,7 @@ public class JwtService {
                 .signWith(getSignInKey())
                 .compact();
     }
+
     public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
         Claims claims = extractAllClaims(token);
         return claimsResolver.apply(claims);
@@ -35,6 +45,7 @@ public class JwtService {
     public String getSubject(String token) {
         return extractClaim(token, Claims::getSubject);
     }
+
     public Claims extractAllClaims(String token) {
         return Jwts.parser()
                 .verifyWith(getSignInKey())
@@ -42,6 +53,7 @@ public class JwtService {
                 .parseSignedClaims(token)
                 .getPayload();
     }
+
     public SecretKey getSignInKey() {
         byte[] keyBytes = Decoders.BASE64.decode(SECRET_KEY);
         return Keys.hmacShaKeyFor(keyBytes);

@@ -1,12 +1,13 @@
 package hamza.maharmeh.gameServer.handlers.inbound;
 
-import hamza.maharmeh.gameServer.game.MatchMaking;
-import hamza.maharmeh.gameServer.game.Player;
-import hamza.maharmeh.gameServer.game.PlayerSession;
+import hamza.maharmeh.gameServer.game.meta.GameManager;
+import hamza.maharmeh.gameServer.game.meta.MatchMaking;
+import hamza.maharmeh.gameServer.game.meta.player.PlayerSession;
 import hamza.maharmeh.gameServer.handlers.ChannelAttributes;
 import hamza.maharmeh.gameServer.handlers.events.AuthSuccessEvent;
 import hamza.maharmeh.model.PlayerData;
 import hamza.maharmeh.service.PlayerDataService;
+import hamza.maharmeh.util.ThreadPool;
 import io.netty.channel.ChannelHandler;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
@@ -18,12 +19,19 @@ import org.springframework.stereotype.Component;
 @Component
 public class AuthenticationHandler extends ChannelInboundHandlerAdapter {
 
+    // I think these should be removed somewhere else
     private final PlayerDataService playerDataService;
     private final MatchMaking matchMaking;
+    private final ThreadPool threadPool;
+    private final GameManager gameManager;
     public AuthenticationHandler(PlayerDataService playerDataService,
-                                 MatchMaking matchMaking) {
+                                 MatchMaking matchMaking,
+                                 ThreadPool threadPool,
+                                 GameManager gameManager) {
         this.playerDataService = playerDataService;
         this.matchMaking = matchMaking;
+        this.threadPool = threadPool;
+        this.gameManager = gameManager;
     }
     @Override
     public void channelRead(ChannelHandlerContext ctx, Object msg) throws Exception {
@@ -34,7 +42,7 @@ public class AuthenticationHandler extends ChannelInboundHandlerAdapter {
                 // TODO a database request is running in that method
                 PlayerData data = playerDataService.getDataFromToken(token);
 
-                ctx.channel().attr(ChannelAttributes.playerSession).set(new PlayerSession(ctx.channel(),matchMaking, data));
+                ctx.channel().attr(ChannelAttributes.playerSession).set(new PlayerSession(ctx.channel(),matchMaking, data,gameManager));
                 ctx.fireUserEventTriggered(new AuthSuccessEvent());
                 ctx.fireChannelRead(request);
             }else {

@@ -1,15 +1,9 @@
 package hamza.maharmeh.gameServer;
 
-import hamza.maharmeh.gameServer.game.Player;
-import hamza.maharmeh.gameServer.handlers.ChannelAttributes;
-import hamza.maharmeh.model.PlayerData;
-import hamza.maharmeh.repository.PlayerDataRepository;
-import hamza.maharmeh.service.JwtService;
 import hamza.maharmeh.service.PlayerDataService;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.SimpleChannelInboundHandler;
 import io.netty.handler.codec.http.*;
-import io.netty.util.AttributeKey;
 import org.springframework.stereotype.Component;
 
 @Component

@@ -14,8 +14,10 @@ public class ExceptionHandler extends ChannelInboundHandlerAdapter {
     public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) throws Exception {
         // don't do anything for now
 
+        // when the jwt token is rejected
         if(cause instanceof BadCredentialsException) {
-            ctx.channel().write();
+            // keep it off for now
+            //ctx.channel().write();
         }else if(cause instanceof IllegalActionException) {
             ctx.channel().writeAndFlush(new Message(MessageType.NOT_OK));
         }else {
@@ -29,4 +31,5 @@ public class ExceptionHandler extends ChannelInboundHandlerAdapter {
             ctx.pipeline().remove(AuthenticationHandler.class);
         }
     }
+
 }

@@ -9,9 +9,9 @@ import io.netty.channel.socket.nio.NioServerSocketChannel;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
-
+//implements SmartLifecycle
 @Component
-public class Server implements SmartLifecycle {
+public class Server {
 
     private final int port;
     private final WebSocketServerInitilizer webSocketServerInitilizer;
@@ -41,7 +41,6 @@ public class Server implements SmartLifecycle {
             IO.println("Netty failed ");
         }
     }
-    @Override
     public void stop() {
         if(serverChannel!=null){
             serverChannel.close();

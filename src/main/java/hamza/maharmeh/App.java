@@ -11,20 +11,10 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  *
  */
 @SpringBootApplication
-public class App implements CommandLineRunner {
+public class App  {
 
-    private final Server server;
-    public App(Server server) {
-        this.server = server;
-    }
     public static void main(String[]args)throws Exception {
-        SpringApplication app = new SpringApplication(App.class);
-        app.setWebApplicationType(WebApplicationType.NONE);
-        app.run(args);
+        SpringApplication.run(App.class, args);
     }
 
-    @Override
-    public void run(String... args) throws Exception {
-        server.start();
-    }
 }
