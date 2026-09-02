@@ -5,18 +5,19 @@ import hamza.maharmeh.gameServer.game.Game;
 import hamza.maharmeh.gameServer.game.GameType;
 import hamza.maharmeh.gameServer.game.TurnBasedTwoPlayersGame;
 import hamza.maharmeh.gameServer.game.meta.player.Player;
+import hamza.maharmeh.util.ThreadPool;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.function.Supplier;
 
 public class GameManager implements GameRepository{
 
     private final Map<String, Game> games = new ConcurrentHashMap<>();
     private final Map<GameType, Supplier<Game>> registry = new HashMap<>();
-
-
     public void registerGame(GameType type, Supplier<Game> game){
         registry.put(type,game);
     }

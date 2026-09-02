@@ -33,7 +33,7 @@ public class MessageToPlayerHandler extends SimpleChannelInboundHandler<Message>
         // what if the player finds the game right after the first if statement
         // then what ?
         if(playerSession.isInMatchMaking()) {
-            threadPool.execute(() -> playerSession.receiveMessageFromClient(new Message(MessageType.CANCEL_JOIN)));
+            threadPool.execute(() -> playerSession.receiveMessageFromClient(new Message(MessageType.CANCEL_MATCH_MAKING)));
         }
     }
 }

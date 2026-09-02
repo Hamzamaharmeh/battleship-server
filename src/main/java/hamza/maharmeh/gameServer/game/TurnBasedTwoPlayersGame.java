@@ -1,11 +1,9 @@
 package hamza.maharmeh.gameServer.game;
 
-import hamza.maharmeh.dto.messages.Message;
-import hamza.maharmeh.dto.messages.MessageType;
-import hamza.maharmeh.dto.messages.PlayMessage;
-import hamza.maharmeh.exceptions.IllegalActionException;
-import hamza.maharmeh.gameServer.game.meta.MailBox;
+import hamza.maharmeh.dto.messages.*;
+import hamza.maharmeh.gameServer.game.meta.mailbox.MailBox;
 import hamza.maharmeh.gameServer.game.meta.player.Player;
+import hamza.maharmeh.gameServer.game.meta.mailbox.PolledMailBox;
 import hamza.maharmeh.gameServer.util.TimedTaskScheduler;
 import lombok.Getter;
 import lombok.Setter;
@@ -20,12 +18,15 @@ public abstract class TurnBasedTwoPlayersGame implements Game {
     private boolean gameStarted = false; // might not need it;
     @Getter
     private final String id;
-    private final MailBox mailBox;
+    private final MailBox outputMailBox;
+    @Getter
+    private final PolledMailBox inputMailBox;
     private final TimedTaskScheduler timedTaskScheduler = new TimedTaskScheduler();
     private long waitingTickedId;
-    public TurnBasedTwoPlayersGame(String id, MailBox mailBox) {
+    public TurnBasedTwoPlayersGame(String id, MailBox mailBox, PolledMailBox inputBox) {
         this.id = id;
-        this.mailBox = mailBox;
+        this.outputMailBox = mailBox;
+        this.inputMailBox = inputBox;
     }
 
     protected abstract  Message changeGameState(Player player, PlayMessage playMessage);
@@ -47,7 +48,9 @@ public abstract class TurnBasedTwoPlayersGame implements Game {
         initialSetup(player1, player2);
     }
 
-    public synchronized void join(Player player) {
+    private void join(Player player) {
+        if((this.player1 != null && this.player1.equals(player)) ||
+                (this.player2 != null && this.player2.equals(player))) return;
         if(this.player1 == null) {
             this.player1 = player;
             waitingTickedId = timedTaskScheduler.schedule(10, () -> {
@@ -60,33 +63,45 @@ public abstract class TurnBasedTwoPlayersGame implements Game {
         }
     }
 
-    public void receiveFromPlayer(Player player, Message msg) {
+    protected void messageHandler(Player player, Message msg) {
         switch(msg.type()) {
-            case MessageType.PLAY -> play(player, (PlayMessage) msg);
-            case MessageType.QUIT -> quit(player);
+            case MessageType.PLAY -> {
+                PlayMessage m = (PlayMessage) msg;
+                if(canPlay(player,m)) {
+                    play(player, (PlayMessage) msg);
+                    sendMessageToPlayer(player, new OkMessage(msg));
+                }else {
+                    sendMessageToPlayer(player,new NotOkMessage(msg));
+                }
+            }
+            case MessageType.QUIT -> {
+                quit(player);
+                sendMessageToPlayer(player,new OkMessage(msg));
+            }
+            case MessageType.JOIN_GAME -> this.join(player);
+
         }
     }
-
+    public void gameTick() {
+        if(isGameOver()) return;
+        inputMailBox.drain().consume(this::messageHandler);
+    }
     // not sure if I need these methods now that I have the mail box setup
     public void sendMessageToPlayer(Player player, Message message) {
-        mailBox.submit(player,message);
+        outputMailBox.submit(player,message);
         // Old code
         //player.receiveMessageFromGame(message);
     }
     public void sendMessageToPlayer(Player player, MessageType type) {
         this.sendMessageToPlayer(player, new Message(type));
     }
-
+    private boolean canPlay(Player player,PlayMessage message) {
+        return !isGameOver && turn.equals(player) && isMoveLegal(player,message);
+    }
     private void play(Player player,PlayMessage playMessage) {
 
-        if(isGameOver ||
-                !turn.equals(player) ||
-                !isMoveLegal(player, playMessage)) {
-            throw new IllegalActionException();
-        }
-
        var msg = changeGameState(player, playMessage);
-        sendMessagesAfterPlay(player,player.equals(player1) ? player2 : player1,msg);
+        sendMessagesAfterPlay(player,player.opponent(),msg);
         this.turn = player.equals(player1) ? player2 : player1;
 
         if(isWinning(player,playMessage)) {
@@ -113,23 +128,15 @@ public abstract class TurnBasedTwoPlayersGame implements Game {
         this.player2 = player;
     }
 
-    private void lose(Player player) {
+    protected void lose(Player player) {
+        setGameOver(true);
         sendMessageToPlayer(player,MessageType.LOSE);
-        if(player.equals(player1)) {
-            sendMessageToPlayer(player2,MessageType.WIN);
-        }else {
-            sendMessageToPlayer(player1,MessageType.WIN);
-        }
-        
+        sendMessageToPlayer(player.opponent(),MessageType.WIN);
     }
 
-    private void win(Player player) {
+    protected void win(Player player) {
+        setGameOver(true);
         sendMessageToPlayer(player,MessageType.WIN);
-        if(player.equals(player1)) {
-            sendMessageToPlayer(player2,MessageType.LOSE);
-        }else {
-            sendMessageToPlayer(player1,MessageType.LOSE);
-        }
+        sendMessageToPlayer(player.opponent(),MessageType.LOSE);
     }
-
 }

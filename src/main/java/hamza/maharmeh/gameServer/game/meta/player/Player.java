@@ -30,7 +30,7 @@ public class Player {
     }
 
     public void joinGame(Game game) {
-        if(!playerSession.isDisconnected()) game.join(this);
+        if(!playerSession.isDisconnected()) game.getInputMailBox().submit(this,new Message(MessageType.JOIN_GAME));
     }
     //getters
     public Game getCurrentGame() {

@@ -1,8 +1,8 @@
-package hamza.maharmeh.gameServer.game.meta;
+package hamza.maharmeh.gameServer.game.meta.mailbox;
 
 import hamza.maharmeh.gameServer.game.GameType;
+import hamza.maharmeh.gameServer.game.meta.GameManager;
 import hamza.maharmeh.gameServer.game.meta.player.Player;
-import hamza.maharmeh.gameServer.game.meta.player.PlayerSession;
 
 import java.util.ArrayDeque;
 import java.util.HashMap;

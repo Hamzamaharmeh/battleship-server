@@ -1,11 +1,11 @@
 package hamza.maharmeh.gameServer.game.meta.player;
 
-import hamza.maharmeh.dto.messages.JoinMessage;
+import hamza.maharmeh.dto.messages.JoinMatchMakingMessage;
 import hamza.maharmeh.dto.messages.Message;
 import hamza.maharmeh.dto.messages.MessageType;
 import hamza.maharmeh.gameServer.game.GameType;
 import hamza.maharmeh.gameServer.game.meta.GameRepository;
-import hamza.maharmeh.gameServer.game.meta.MatchMaking;
+import hamza.maharmeh.gameServer.game.meta.mailbox.MatchMaking;
 import hamza.maharmeh.model.PlayerData;
 import io.netty.channel.Channel;
 import lombok.Getter;
@@ -38,11 +38,11 @@ public class PlayerSession {
     // TODO Maybe I should find a  better way to eliminate the switch statements
     public void receiveMessageFromClient(Message msg){
         switch(msg.type()) {
-            case MessageType.JOIN -> joinMatchMaking((JoinMessage) msg);
-            case MessageType.CANCEL_JOIN -> cancelMatchMaking();
+            case MessageType.JOIN_MATCHMAKING -> joinMatchMaking((JoinMatchMakingMessage) msg);
+            case MessageType.CANCEL_MATCH_MAKING -> cancelMatchMaking();
             case MessageType.RE_CONNECTED -> reconnect(msg);
             case MessageType.DISCONNECTED -> disconnected(msg);
-            default -> player.getCurrentGame().receiveFromPlayer(player,msg);
+            default -> player.getCurrentGame().getInputMailBox().submit(player,msg);
         }
     }
 
@@ -62,7 +62,7 @@ public class PlayerSession {
     // Does this get called from more than one thread ?
     // if so it will result in ghost players in the match making
 
-    private void joinMatchMaking(JoinMessage msg) {
+    private void joinMatchMaking(JoinMatchMakingMessage msg) {
         if(!inMatchMaking && this.player == null){
             this.inMatchMaking = true;
             GameType gameType = msg.gameType();
@@ -86,14 +86,14 @@ public class PlayerSession {
             if(gameId != null && !gameId.isEmpty() && gameRepository.hasGame(gameId)) {
                 var game = gameRepository.get(gameId);
                 this.player = new Player(this,this.playerData.getId());
-                game.receiveFromPlayer(this.player,msg);
+                game.getInputMailBox().submit(player,msg);
             }
         }
     }
     private void disconnected(Message msg) {
         this.disconnected = true;
         if(this.isInGame()) {
-            this.player.getCurrentGame().receiveFromPlayer(this.player,msg);
+            this.player.getCurrentGame().getInputMailBox().submit(this.player,msg);
         }
     }
 

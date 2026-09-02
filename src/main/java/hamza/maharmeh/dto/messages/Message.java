@@ -12,7 +12,7 @@ import hamza.maharmeh.gameServer.game.battleship.messages.BoardSetupMessage;
 @JsonSubTypes({
         @JsonSubTypes.Type(value = PlayMessage.class, name = "PLAY"),
         @JsonSubTypes.Type(value = BoardSetupMessage.class, name = "BOARD_SETUP"),
-        @JsonSubTypes.Type(value = JoinMessage.class, name = "JOIN"),
+        @JsonSubTypes.Type(value = JoinMatchMakingMessage.class, name = "JOIN"),
         @JsonSubTypes.Type(value = WaitMessage.class, name = "WAIT"),
         @JsonSubTypes.Type(value = OkMessage.class, name = "OK"),
         @JsonSubTypes.Type(value = NotOkMessage.class, name = "NOT_OK")

@@ -4,14 +4,14 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import hamza.maharmeh.gameServer.game.GameType;
 
-public class JoinMessage extends Message {
+public class JoinMatchMakingMessage extends Message {
     @JsonProperty("game_type")
     private GameType gameType;
 
     @JsonCreator
-    public JoinMessage(@JsonProperty("game_type")GameType gameType) {
+    public JoinMatchMakingMessage(@JsonProperty("game_type")GameType gameType) {
         this.gameType = gameType;
-        super(MessageType.JOIN);
+        super(MessageType.JOIN_MATCHMAKING);
     }
 
     public  GameType gameType() {

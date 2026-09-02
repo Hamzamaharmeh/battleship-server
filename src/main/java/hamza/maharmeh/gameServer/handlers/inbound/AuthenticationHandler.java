@@ -1,7 +1,7 @@
 package hamza.maharmeh.gameServer.handlers.inbound;
 
 import hamza.maharmeh.gameServer.game.meta.GameManager;
-import hamza.maharmeh.gameServer.game.meta.MatchMaking;
+import hamza.maharmeh.gameServer.game.meta.mailbox.MatchMaking;
 import hamza.maharmeh.gameServer.game.meta.player.PlayerSession;
 import hamza.maharmeh.gameServer.handlers.ChannelAttributes;
 import hamza.maharmeh.gameServer.handlers.events.AuthSuccessEvent;
@@ -39,12 +39,14 @@ public class AuthenticationHandler extends ChannelInboundHandlerAdapter {
             if(request.headers().contains(HttpHeaderNames.AUTHORIZATION)){
                 String token = request.headers().get(HttpHeaderNames.AUTHORIZATION).substring("Bearer ".length());
 
-                // TODO a database request is running in that method
-                PlayerData data = playerDataService.getDataFromToken(token);
+                // Because of the database query
+                threadPool.execute(() -> {
+                    PlayerData data = playerDataService.getDataFromToken(token);
+                    ctx.channel().attr(ChannelAttributes.playerSession).set(new PlayerSession(ctx.channel(),matchMaking, data,gameManager));
+                    ctx.fireUserEventTriggered(new AuthSuccessEvent());
+                    ctx.fireChannelRead(request);
+                });
 
-                ctx.channel().attr(ChannelAttributes.playerSession).set(new PlayerSession(ctx.channel(),matchMaking, data,gameManager));
-                ctx.fireUserEventTriggered(new AuthSuccessEvent());
-                ctx.fireChannelRead(request);
             }else {
                 // send an error
             }
