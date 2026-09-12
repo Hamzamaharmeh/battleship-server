@@ -5,6 +5,7 @@ import hamza.maharmeh.gameServer.game.meta.mailbox.MailBox;
 import hamza.maharmeh.gameServer.game.meta.player.Player;
 import hamza.maharmeh.gameServer.game.meta.mailbox.PolledMailBox;
 import hamza.maharmeh.gameServer.util.TimedTaskScheduler;
+import static hamza.maharmeh.dto.messages.MessageType.*;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -29,6 +30,12 @@ public abstract class TurnBasedTwoPlayersGame implements Game {
         this.inputMailBox = inputBox;
     }
 
+    /**
+     *
+     * @param player
+     * @param playMessage
+     * @return a message  that reflects the new game state that will be sent to both players
+     */
     protected abstract  Message changeGameState(Player player, PlayMessage playMessage);
     protected abstract boolean isMoveLegal(Player player, PlayMessage playMessage);
     protected abstract boolean isWinning(Player player,PlayMessage playMessage);
@@ -40,10 +47,10 @@ public abstract class TurnBasedTwoPlayersGame implements Game {
     public void start() {
         var p1Data = createGameData(player1,player2);
         var p2Data = createGameData(player2,player1);
-        sendMessageToPlayer(this.player1,new Message(MessageType.GAME_STARTED));
+        sendMessageToPlayer(this.player1,new Message(GAME_STARTED));
         this.player1.setGameData(p1Data);
         this.player2.setGameData(p2Data);
-        sendMessageToPlayer(this.player1,new Message(MessageType.GAME_STARTED));
+        sendMessageToPlayer(this.player1,new Message(GAME_STARTED));
         this.turn = player1;
         initialSetup(player1, player2);
     }
@@ -54,7 +61,7 @@ public abstract class TurnBasedTwoPlayersGame implements Game {
         if(this.player1 == null) {
             this.player1 = player;
             waitingTickedId = timedTaskScheduler.schedule(10, () -> {
-                sendMessageToPlayer(player1, new Message(MessageType.WIN, "Waiting for opponent to connect"));
+                sendMessageToPlayer(player1, new Message(WIN, "Waiting for opponent to connect"));
             });
         }else {
             this.player2 = player;
@@ -65,7 +72,7 @@ public abstract class TurnBasedTwoPlayersGame implements Game {
 
     protected void messageHandler(Player player, Message msg) {
         switch(msg.type()) {
-            case MessageType.PLAY -> {
+            case PLAY -> {
                 PlayMessage m = (PlayMessage) msg;
                 if(canPlay(player,m)) {
                     play(player, (PlayMessage) msg);
@@ -74,23 +81,20 @@ public abstract class TurnBasedTwoPlayersGame implements Game {
                     sendMessageToPlayer(player,new NotOkMessage(msg));
                 }
             }
-            case MessageType.QUIT -> {
+            case QUIT , DISCONNECTED -> {
                 quit(player);
                 sendMessageToPlayer(player,new OkMessage(msg));
             }
-            case MessageType.JOIN_GAME -> this.join(player);
-
+            case JOIN_GAME -> this.join(player);
         }
     }
     public void gameTick() {
         if(isGameOver()) return;
         inputMailBox.drain().consume(this::messageHandler);
     }
-    // not sure if I need these methods now that I have the mail box setup
+
     public void sendMessageToPlayer(Player player, Message message) {
         outputMailBox.submit(player,message);
-        // Old code
-        //player.receiveMessageFromGame(message);
     }
     public void sendMessageToPlayer(Player player, MessageType type) {
         this.sendMessageToPlayer(player, new Message(type));
@@ -130,13 +134,13 @@ public abstract class TurnBasedTwoPlayersGame implements Game {
 
     protected void lose(Player player) {
         setGameOver(true);
-        sendMessageToPlayer(player,MessageType.LOSE);
-        sendMessageToPlayer(player.opponent(),MessageType.WIN);
+        sendMessageToPlayer(player,LOSE);
+        sendMessageToPlayer(player.opponent(),WIN);
     }
 
     protected void win(Player player) {
         setGameOver(true);
-        sendMessageToPlayer(player,MessageType.WIN);
-        sendMessageToPlayer(player.opponent(),MessageType.LOSE);
+        sendMessageToPlayer(player,WIN);
+        sendMessageToPlayer(player.opponent(),LOSE);
     }
 }

@@ -81,11 +81,12 @@ public class BattleshipGame extends DisconnectTurnBasedTwoPlayersGame {
         return opponentData.board().getShipCount() == 0;
     }
 
-    // could multiple threads call this at the same time ?
-    // because the if stattement could potentially get smoked by the two players
-    // calling at the same time
-    // I'm gonna say yes
-    private synchronized void submitBoard(Player player, BoardSetupMessage message) {
+    @Override
+    protected int disconnectingTimeInSeconds() {
+        return 30;
+    }
+
+    private void submitBoard(Player player, BoardSetupMessage message) {
         try {
             var data = (BattleshipGameData ) player.getGameData();
             var opponentData = (BattleshipGameData)data.opponent().getGameData();

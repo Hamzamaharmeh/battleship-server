@@ -25,12 +25,12 @@ public class DrainPipeline {
         this.drainIf = predicate;
         return this;
     }
-    public DrainPipeline drainUntilInclusive(BiPredicate<Player,Message> predicate) {
+    public DrainPipeline untilInclusive(BiPredicate<Player,Message> predicate) {
         this.drainUntilInclusive = predicate;
         return this;
     }
 
-    public DrainPipeline drainUntil(BiPredicate<Player,Message> predicate) {
+    public DrainPipeline until(BiPredicate<Player,Message> predicate) {
         this.drainUntil = predicate;
         return this;
     }

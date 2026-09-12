@@ -8,8 +8,8 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.Formula;
 
 import java.util.EnumMap;
-import java.util.Map;
 
+import java.util.Map;
 @Entity
 @NoArgsConstructor
 @AllArgsConstructor
@@ -18,29 +18,26 @@ import java.util.Map;
 public class PlayerData {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name="id")
     private String id;
 
-    @Column(unique = true)
-    private String email;
-
-    @Formula(value = "SELECT u.username from users where u.id = user_id")
-    private String username;
     @ElementCollection
-    @CollectionTable(name = "player_wins" , joinColumns = @JoinColumn(name = "player_email"))
+    @CollectionTable(name = "player_wins" , joinColumns = @JoinColumn(name = "player_id"))
     @MapKeyEnumerated(EnumType.STRING)
     @MapKeyColumn(name = "game_type")
     @Column(name = "wins")
     private Map<GameType,Integer> gameWins = new EnumMap<>(GameType.class);
+
     @ElementCollection
-    @CollectionTable(name = "player_losses" , joinColumns = @JoinColumn(name = "player_email"))
+    @CollectionTable(name = "player_losses" , joinColumns = @JoinColumn(name = "player_id"))
     @MapKeyEnumerated(EnumType.STRING)
     @MapKeyColumn(name = "game_type")
     @Column(name = "losses")
     private Map<GameType,Integer> gameLosses = new EnumMap<>(GameType.class);
+
     @OneToOne
     @MapsId
-    @JoinColumn(name = "user_email")
+    @JoinColumn(name = "id")
     private User user;
 
     private String prevGameId;
@@ -49,6 +46,10 @@ public class PlayerData {
     }
     public void incrementLosses(GameType gameType) {
         gameLosses.put(gameType, gameLosses.getOrDefault(gameType,0) + 1);
+    }
+
+    public String getUsername() {
+        return this.user == null ? null : user.getName();
     }
 
 }

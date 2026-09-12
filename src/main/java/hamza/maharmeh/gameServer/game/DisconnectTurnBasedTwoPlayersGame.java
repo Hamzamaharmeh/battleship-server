@@ -27,23 +27,29 @@ public abstract class DisconnectTurnBasedTwoPlayersGame extends TurnBasedTwoPlay
                     .drain()
                     .drainIf((player, msg) ->
                             msg.type().equals(DISCONNECTED) ||
-                            msg.type().equals(RE_CONNECTED))
+                            msg.type().equals(RE_CONNECTED) ||
+                            msg.type().equals(QUIT))
                     .consume(this::messageHandler);
         }else {
-            super.gameTick();
+            getInputMailBox()
+                    .drain()
+                    .untilInclusive((player,msg) ->
+                            msg.type().equals(DISCONNECTED))
+                    .consume(this::messageHandler);
         }
     }
     @Override
     protected void messageHandler(Player player, Message msg) {
 
         switch(msg.type()) {
-            case MessageType.DISCONNECTED -> {
+            case DISCONNECTED -> {
                 if(!disconnectedPlayers.contains(player)) {
                     disconnectedPlayers.add(player);
                     playerDisconnected(player);
                 }
             }
-            case MessageType.RE_CONNECTED -> {
+            case RE_CONNECTED -> {
+                if(!disconnectedPlayers.contains(player)) return;
                 disconnectedPlayers.remove(player);
                 playerReconnected(player, msg);
             }
@@ -51,7 +57,7 @@ public abstract class DisconnectTurnBasedTwoPlayersGame extends TurnBasedTwoPlay
         }
     }
 
-
+    protected abstract int disconnectingTimeInSeconds();
     private void playerDisconnected(Player player) {
         if(disconnectManager.disconnectedCount(this) > 0) {
             // that means that two players disconnected
@@ -59,9 +65,9 @@ public abstract class DisconnectTurnBasedTwoPlayersGame extends TurnBasedTwoPlay
         }
         disconnected = true;
         sendMessageToPlayer(player.opponent(), new WaitMessage(30,"Opponent disconnected"));
-        disconnectManager.disconnected(this,player, 30, () -> {
+        disconnectManager.disconnected(this,player, disconnectingTimeInSeconds(), () -> {
             getInputMailBox().clear();
-            getInputMailBox().submit(player, new Message(MessageType.QUIT));
+            getInputMailBox().submit(player, new Message(QUIT));
         });
     }
 
