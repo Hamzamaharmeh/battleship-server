@@ -19,7 +19,6 @@ import java.util.function.Function;
 public class JwtService {
 
     @Value("${jwt.key.expirationTime}")
-    // set it to one hour or something
     private int expirationTime;
     @Value("${application.security.jwt.secret-key}")
     private String SECRET_KEY;

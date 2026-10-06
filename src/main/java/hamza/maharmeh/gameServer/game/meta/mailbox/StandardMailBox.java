@@ -1,17 +1,16 @@
 package hamza.maharmeh.gameServer.game.meta.mailbox;
 
-import hamza.maharmeh.dto.messages.Message;
-import hamza.maharmeh.gameServer.game.meta.player.Player;
+import hamza.maharmeh.dto.messages.ClientMessage;
+import hamza.maharmeh.gameServer.game.meta.player.PlayerSession;
 
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 public class StandardMailBox implements PolledMailBox {
 
-    public record Envelope(Player sender, Message message){}
     private final Queue<Envelope> envelopes = new ConcurrentLinkedQueue<>();
 
-    public void submit(Player player, Message message){
+    public void submit(PlayerSession player, ClientMessage message){
         envelopes.add(new Envelope(player,message));
     }
 

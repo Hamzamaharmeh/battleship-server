@@ -12,6 +12,7 @@ import io.netty.handler.codec.http.cors.CorsConfig;
 import io.netty.handler.codec.http.cors.CorsConfigBuilder;
 import io.netty.handler.codec.http.cors.CorsHandler;
 import io.netty.handler.codec.http.websocketx.WebSocketServerProtocolHandler;
+import io.netty.handler.timeout.IdleStateHandler;
 import io.netty.util.concurrent.DefaultEventExecutorGroup;
 import io.netty.util.concurrent.EventExecutorGroup;
 import org.springframework.stereotype.Component;
@@ -45,6 +46,7 @@ public class WebSocketServerInitilizer extends ChannelInitializer<Channel> {
                 authHandler,
                 httpRequestHandler,
                 new WebSocketServerProtocolHandler("/websocket"),
+                new IdleStateHandler(30,0,0),
                 new TextFrameHandler(),
                 new InMessageLogger(),
                 messageToPlayerHandler,

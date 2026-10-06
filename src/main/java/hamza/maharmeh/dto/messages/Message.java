@@ -1,7 +1,12 @@
 package hamza.maharmeh.dto.messages;
 
-import com.fasterxml.jackson.annotation.*;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import hamza.maharmeh.gameServer.game.battleship.messages.BattleshipRematchMessage;
 import hamza.maharmeh.gameServer.game.battleship.messages.BoardSetupMessage;
+import hamza.maharmeh.gameServer.game.battleship.messages.FireTorpedoMessage;
 
 @JsonTypeInfo(
         use = JsonTypeInfo.Id.NAME,
@@ -9,36 +14,22 @@ import hamza.maharmeh.gameServer.game.battleship.messages.BoardSetupMessage;
         property = "type",
         visible = true
 )
+@JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonSubTypes({
-        @JsonSubTypes.Type(value = PlayMessage.class, name = "PLAY"),
         @JsonSubTypes.Type(value = BoardSetupMessage.class, name = "BOARD_SETUP"),
-        @JsonSubTypes.Type(value = JoinMatchMakingMessage.class, name = "JOIN"),
+        @JsonSubTypes.Type(value = FireTorpedoMessage.class, name = "FIRE_TORPEDO"),
+        @JsonSubTypes.Type(value = BattleshipRematchMessage.class, name = "BATTLESHIP_REMATCH"),
+        @JsonSubTypes.Type(value = JoinMatchmakingMessage.class, name = "JOIN_MATCHMAKING"),
+        @JsonSubTypes.Type(value = CancelMatchmakingMessage.class, name = "CANCEL_MATCHMAKING"),
+        @JsonSubTypes.Type(value = QuitMessage.class, name = "QUIT"),
+        @JsonSubTypes.Type(value = ReconnectedMessage.class, name = "RE_CONNECTED"),
         @JsonSubTypes.Type(value = WaitMessage.class, name = "WAIT"),
         @JsonSubTypes.Type(value = OkMessage.class, name = "OK"),
-        @JsonSubTypes.Type(value = NotOkMessage.class, name = "NOT_OK")
+        @JsonSubTypes.Type(value = NotOkMessage.class, name = "NOT_OK"),
+        @JsonSubTypes.Type(value = StateUpdateMessage.class, name="STATE_UPDATE")
 })
-public class Message {
-    @JsonFormat(with = JsonFormat.Feature.ACCEPT_CASE_INSENSITIVE_PROPERTIES)
-    private final MessageType type;
-    private final String info;
-    @JsonCreator
-    public Message(@JsonProperty("type")  MessageType type) {
-        this.type = type;
-        this.info = "";
-    }
+public interface Message {
 
-    @JsonCreator
-    public Message(@JsonProperty("type") MessageType type,
-                   @JsonProperty("info")  String info) {
-        this.type = type;
-        this.info = info;
-    }
-
-    public MessageType type() {
-        return type;
-    }
-    public String toString() {
-        return "Message of type " +  type;
-    }
-
+    @JsonProperty("type")
+    MessageType type();
 }

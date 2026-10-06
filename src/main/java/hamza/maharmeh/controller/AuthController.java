@@ -10,7 +10,10 @@ import hamza.maharmeh.service.AuthService;
 import hamza.maharmeh.service.JwtService;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -23,6 +26,8 @@ import java.util.Map;
 @CrossOrigin("${frontend.url}")
 public class AuthController {
 
+    @Value("${jwt.key.expirationTime}")
+    private int jwtExpiration;
     private final AuthService authService;
     private final JwtService jwtService;
     public AuthController(AuthService authService,
@@ -32,12 +37,19 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest loginRequest){
+    public ResponseEntity<Void> login(@Valid @RequestBody LoginRequest loginRequest){
         if(authService.isLoggedIn(loginRequest)){
-            Map<String,String> map = new HashMap<>();
-            map.put("jwt",jwtService.buildToken(loginRequest.email()));
+            String token = jwtService.buildToken(loginRequest.email());
+            ResponseCookie responseCookie = ResponseCookie.from("access_token", token)
+                            .httpOnly(true)
+                            .secure(true)
+                            .path("/")
+                            .maxAge(jwtExpiration)
+                            .sameSite("strict")
+                            .build();
             log.info("Successful Login by {}", loginRequest.email());
-            return ResponseEntity.ok().body(map);
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.SET_COOKIE, responseCookie.toString()).build();
         } else {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }

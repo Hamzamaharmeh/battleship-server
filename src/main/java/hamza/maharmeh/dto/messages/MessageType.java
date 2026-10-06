@@ -1,21 +1,30 @@
 package hamza.maharmeh.dto.messages;
 
 public enum MessageType {
-    PLAY,
+    // client-server messages
+
+    // Player sent messages
+    QUIT,
+    JOIN_MATCHMAKING,
+    CANCEL_MATCHMAKING,
+    // server sent messages
     WIN,
     LOSE,
     GAME_STARTED,
-    JOIN_MATCHMAKING,
-    CANCEL_MATCH_MAKING,
-    JOIN_GAME,
-    QUIT,
     OK, NOT_OK,
-    DISCONNECTED,RE_CONNECTED,
+    RE_CONNECTED,
     WAIT,
+    STATE_UPDATE,
+    TURN_CHANGE,
 
 
-    // battle ship messages
+    // Inner messages in the server only
+    JOIN_GAME,
+    DISCONNECTED,
 
-    // I don't know if putting them here is a good idea
-    BOARD_SETUP
+
+    // battleship messages
+    BOARD_SETUP,
+    FIRE_TORPEDO,
+    BATTLESHIP_REMATCH
 }

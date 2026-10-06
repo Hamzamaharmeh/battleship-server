@@ -1,7 +1,7 @@
 package hamza.maharmeh.gameServer.game.meta.mailbox;
 
-import hamza.maharmeh.dto.messages.Message;
-import hamza.maharmeh.gameServer.game.meta.player.Player;
+import hamza.maharmeh.dto.messages.ClientMessage;
+import hamza.maharmeh.gameServer.game.meta.player.PlayerSession;
 
 import java.util.Iterator;
 import java.util.function.BiConsumer;
@@ -9,9 +9,9 @@ import java.util.function.BiPredicate;
 public class DrainPipeline {
 
     private int limit = Integer.MAX_VALUE;
-    private BiPredicate<Player, Message> drainIf = (p,m) -> true;
-    private BiPredicate<Player,Message> drainUntilInclusive =  (p, m) -> false;
-    private BiPredicate<Player,Message> drainUntil = (p,m) -> false;
+    private BiPredicate<PlayerSession, ClientMessage> drainIf = (p,m) -> true;
+    private BiPredicate<PlayerSession,ClientMessage> drainUntilInclusive =  (p, m) -> false;
+    private BiPredicate<PlayerSession,ClientMessage> drainUntil = (p, m) -> false;
     Iterable<StandardMailBox.Envelope> iterable;
 
     public DrainPipeline(Iterable<StandardMailBox.Envelope> it) {
@@ -21,23 +21,23 @@ public class DrainPipeline {
         this.limit = limit;
         return this;
     }
-    public DrainPipeline drainIf(BiPredicate<Player,Message> predicate) {
+    public DrainPipeline drainIf(BiPredicate<PlayerSession,ClientMessage> predicate) {
         this.drainIf = predicate;
         return this;
     }
-    public DrainPipeline untilInclusive(BiPredicate<Player,Message> predicate) {
+    public DrainPipeline untilInclusive(BiPredicate<PlayerSession,ClientMessage> predicate) {
         this.drainUntilInclusive = predicate;
         return this;
     }
 
-    public DrainPipeline until(BiPredicate<Player,Message> predicate) {
+    public DrainPipeline until(BiPredicate<PlayerSession,ClientMessage> predicate) {
         this.drainUntil = predicate;
         return this;
     }
 
-    public void consume(BiConsumer<Player,Message> consumer){
+    public void consume(BiConsumer<PlayerSession, ClientMessage> consumer){
         int count = 0;
-        Iterator<StandardMailBox.Envelope> iterator = iterable.iterator();
+        Iterator<MailBox.Envelope> iterator = iterable.iterator();
         while(iterator.hasNext() && count < limit){
             var e = iterator.next();
 
