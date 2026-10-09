@@ -10,12 +10,14 @@ public enum MessageType {
     // server sent messages
     WIN,
     LOSE,
+    DRAW,
     GAME_STARTED,
     OK, NOT_OK,
     RE_CONNECTED,
     WAIT,
     STATE_UPDATE,
     TURN_CHANGE,
+    INFO,
 
 
     // Inner messages in the server only

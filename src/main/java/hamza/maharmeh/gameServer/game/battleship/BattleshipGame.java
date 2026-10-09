@@ -14,8 +14,8 @@ public class BattleshipGame extends Game<BattleshipPhase, BattleshipMove> {
     public Optional<Integer> disconnectTime() {
         return Optional.of(20);
     }
-    public int tickIntervalInSeconds() {
-        return 1;
+    public int tickIntervalInMillis() {
+        return 50;
     }
     // I don't think this is used
     public boolean kickOnDisconnect() {

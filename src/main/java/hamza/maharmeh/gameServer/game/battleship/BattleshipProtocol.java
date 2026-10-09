@@ -23,20 +23,21 @@ import hamza.maharmeh.gameServer.game.battleship.phases.FinishedPhase;
 import hamza.maharmeh.gameServer.game.battleship.phases.SetupPhase;
 import hamza.maharmeh.gameServer.game.battleship.ships.Board;
 import hamza.maharmeh.gameServer.game.battleship.ships.Cell;
+import hamza.maharmeh.gameServer.game.meta.InvalidMessageException;
 
 import java.util.List;
 
 public class BattleshipProtocol implements GameProtocol<BattleshipPhase, BattleshipMove> {
 
-    public BattleshipMove toMove(GameMessage message) {
+    public BattleshipMove toMove(GameMessage message) throws InvalidMessageException {
         if (!(message instanceof BattleshipMessage battleshipMessage)) {
-            throw new IllegalArgumentException("Not a Battleship message: " + message.type());
+            throw new InvalidMessageException("Not a Battleship message: " + message.type());
         }
         return switch (battleshipMessage) {
             case FireTorpedoMessage m -> new FireTorpedo(new Cell(m.x(), m.y()));
             case BoardSetupMessage m -> {
                 if (m.shipPlacements() == null) {
-                    throw new IllegalArgumentException("Board setup has no ship placements");
+                    throw new InvalidMessageException("Board setup has no ship placements");
                 }
                 yield new BoardSetup(m.shipPlacements());
             }
@@ -65,7 +66,6 @@ public class BattleshipProtocol implements GameProtocol<BattleshipPhase, Battles
             }
         }
 
-        // Where things stand, filtered for this seat: never send the enemy's fleet
         switch (phase) {
             case SetupPhase s -> {
                 msg.setPhase("SETUP");

@@ -132,6 +132,9 @@ public class PlayerSession {
             case DRAW -> { } // PlayerData doesn't track draws yet
         }
     }
+    public String id() {
+        return playerData.getId();
+    }
 
     private void writeOkMessage(Message prevMessage) {
         channel.pipeline().writeAndFlush(new OkMessage(prevMessage));

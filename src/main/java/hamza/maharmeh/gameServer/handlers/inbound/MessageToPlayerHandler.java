@@ -1,21 +1,27 @@
 package hamza.maharmeh.gameServer.handlers.inbound;
 
-import hamza.maharmeh.dto.messages.CancelMatchmakingMessage;
-import hamza.maharmeh.dto.messages.DisconnectedMessage;
-import hamza.maharmeh.dto.messages.Message;
+import hamza.maharmeh.dto.messages.*;
+import hamza.maharmeh.gameServer.game.meta.GameRepository;
 import hamza.maharmeh.gameServer.game.meta.player.PlayerSession;
 import hamza.maharmeh.gameServer.handlers.ChannelAttributes;
 import hamza.maharmeh.util.ThreadPool;
+import io.netty.channel.ChannelHandler;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.SimpleChannelInboundHandler;
+import io.netty.handler.codec.http.websocketx.WebSocketServerProtocolHandler;
 import org.springframework.stereotype.Component;
 
+// One instance (Spring bean) is shared by every connection; safe because it keeps no per-connection state
+@ChannelHandler.Sharable
 @Component
 public class MessageToPlayerHandler extends SimpleChannelInboundHandler<Message> {
 
     private final ThreadPool threadPool;
-    public  MessageToPlayerHandler(ThreadPool threadPool) {
+    private final GameRepository gameRepository;
+    public  MessageToPlayerHandler(ThreadPool threadPool,
+                                   GameRepository gameRepository) {
         this.threadPool = threadPool;
+        this.gameRepository = gameRepository;
     }
 
     @Override
@@ -33,5 +39,15 @@ public class MessageToPlayerHandler extends SimpleChannelInboundHandler<Message>
         if(playerSession != null) {
             playerSession.receiveMessageFromClient(new DisconnectedMessage());
         }
+    }
+
+    @Override
+    public void userEventTriggered(ChannelHandlerContext ctx, Object evt) throws Exception {
+        if(evt instanceof WebSocketServerProtocolHandler.HandshakeComplete) {
+            PlayerSession player = ctx.channel().attr(ChannelAttributes.playerSession).get();
+            gameRepository.findRoom(player.id()).ifPresent(room -> room.getInputBox().submit(player,new ReconnectedMessage()));
+        }
+
+        ctx.fireUserEventTriggered(evt);
     }
 }

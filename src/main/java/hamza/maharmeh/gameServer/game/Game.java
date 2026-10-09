@@ -1,5 +1,7 @@
 package hamza.maharmeh.gameServer.game;
 
+import lombok.Getter;
+
 import java.util.Optional;
 import java.util.Map;
 
@@ -8,6 +10,7 @@ public abstract class Game<P extends GamePhase, M extends GameMove> {
     private final GameRules<P,M> gameRules;
 
     private P currentPhase;
+    @Getter
     private boolean started = false;
     public Game(GameRules<P,M> gameRules) {
         this.gameRules = gameRules;
@@ -39,7 +42,7 @@ public abstract class Game<P extends GamePhase, M extends GameMove> {
     }
     public abstract Optional<Integer> disconnectTime();
 
-    public abstract int tickIntervalInSeconds();
+    public abstract int tickIntervalInMillis();
     // I don't think this is used
     public abstract boolean kickOnDisconnect();
     public abstract int maxPlayerCount();

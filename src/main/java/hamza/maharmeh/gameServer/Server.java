@@ -9,9 +9,8 @@ import io.netty.channel.socket.nio.NioServerSocketChannel;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
-//implements SmartLifecycle
 @Component
-public class Server {
+public class Server implements SmartLifecycle {
 
     private final int port;
     private final WebSocketServerInitilizer webSocketServerInitilizer;
