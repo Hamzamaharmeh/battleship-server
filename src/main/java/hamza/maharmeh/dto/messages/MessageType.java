@@ -16,8 +16,8 @@ public enum MessageType {
     RE_CONNECTED,
     WAIT,
     STATE_UPDATE,
-    TURN_CHANGE,
     INFO,
+    HEART_BEAT,
 
 
     // Inner messages in the server only

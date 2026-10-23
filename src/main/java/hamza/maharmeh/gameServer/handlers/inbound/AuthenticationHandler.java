@@ -1,13 +1,13 @@
 package hamza.maharmeh.gameServer.handlers.inbound;
 
-import hamza.maharmeh.gameServer.game.GameType;
+import hamza.maharmeh.gameServer.auth.Authenticator;
+import hamza.maharmeh.gameServer.game.PlayerInfo;
 import hamza.maharmeh.gameServer.game.meta.GameManager;
-import hamza.maharmeh.gameServer.game.meta.mailbox.MatchMaking;
+import hamza.maharmeh.gameServer.game.meta.MatchMakingManager;
 import hamza.maharmeh.gameServer.game.meta.player.PlayerSession;
-import hamza.maharmeh.gameServer.handlers.ChannelAttributes;
+import hamza.maharmeh.gameServer.ChannelAttributes;
+import hamza.maharmeh.gameServer.handlers.OnlinePlayers;
 import hamza.maharmeh.gameServer.handlers.events.AuthSuccessEvent;
-import hamza.maharmeh.model.PlayerData;
-import hamza.maharmeh.service.PlayerDataService;
 import hamza.maharmeh.util.ThreadPool;
 import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.ChannelHandler;
@@ -15,79 +15,94 @@ import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
 import io.netty.handler.codec.http.DefaultFullHttpResponse;
 import io.netty.handler.codec.http.FullHttpRequest;
-import io.netty.handler.codec.http.HttpHeaderNames;
 import io.netty.handler.codec.http.HttpResponseStatus;
 import io.netty.handler.codec.http.HttpVersion;
 import io.netty.handler.codec.http.QueryStringDecoder;
-import org.springframework.beans.factory.annotation.Value;
+import io.netty.util.ReferenceCountUtil;
 import org.springframework.stereotype.Component;
 
-import java.util.EnumMap;
-import java.util.List;
+import java.util.Optional;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
+/**
+ * Identifies the player on a new connection by asking the configured Authenticator,
+ * then removes itself from the pipeline (see ExceptionHandler).
+ */
 @ChannelHandler.Sharable
 @Component
 public class AuthenticationHandler extends ChannelInboundHandlerAdapter {
 
-    // I think these should be removed somewhere else
-    private final PlayerDataService playerDataService;
-    private final MatchMaking matchMaking;
+    private static final Logger logger = Logger.getLogger(AuthenticationHandler.class.getName());
+    private final OnlinePlayers onlinePlayers;
+    private final Authenticator authenticator;
+    private final MatchMakingManager matchMakingManager;
     private final ThreadPool threadPool;
     private final GameManager gameManager;
-    // Testing only: lets a client log in as ws://.../websocket?player=<name> without a token.
-    // Anyone can then play as any name, so this must stay off outside local testing.
-    private final boolean devMode;
-    public AuthenticationHandler(PlayerDataService playerDataService,
-                                 MatchMaking matchMaking,
+
+    public AuthenticationHandler(Authenticator authenticator,
+                                 MatchMakingManager matchMakingManager,
                                  ThreadPool threadPool,
                                  GameManager gameManager,
-                                 @Value("${game.auth.dev-mode:false}") boolean devMode) {
-        this.playerDataService = playerDataService;
-        this.matchMaking = matchMaking;
+                                 OnlinePlayers onlinePlayers) {
+        this.authenticator = authenticator;
+        this.matchMakingManager = matchMakingManager;
         this.threadPool = threadPool;
         this.gameManager = gameManager;
-        this.devMode = devMode;
+        this.onlinePlayers = onlinePlayers;
     }
+
     @Override
-    public void channelRead(ChannelHandlerContext ctx, Object msg) throws Exception {
-        if((msg instanceof FullHttpRequest request)){
-            if(devMode) {
-                devLogin(ctx, request);
-            }else if(request.headers().contains(HttpHeaderNames.AUTHORIZATION)){
-                String token = request.headers().get(HttpHeaderNames.AUTHORIZATION).substring("Bearer ".length());
-
-                // Because of the database query
-                threadPool.execute(() -> {
-                    PlayerData data = playerDataService.getDataFromToken(token);
-                    ctx.channel().attr(ChannelAttributes.playerSession).set(new PlayerSession(ctx.channel(),matchMaking, data,gameManager));
-                    ctx.fireUserEventTriggered(new AuthSuccessEvent());
-                    ctx.fireChannelRead(request);
-                });
-
-            }else {
-                // send an error
-            }
-        }else {
-          // throw an error or something
-        }
-    }
-
-    private void devLogin(ChannelHandlerContext ctx, FullHttpRequest request) {
-        QueryStringDecoder query = new QueryStringDecoder(request.uri());
-        String name = query.parameters().getOrDefault("player", List.of()).stream().findFirst().orElse("");
-        if(name.isBlank()) {
-            request.release();
-            ctx.writeAndFlush(new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.UNAUTHORIZED))
-                    .addListener(ChannelFutureListener.CLOSE);
+    public void channelRead(ChannelHandlerContext ctx, Object msg) {
+        if (!(msg instanceof FullHttpRequest request)) {
+            ReferenceCountUtil.release(msg);
             return;
         }
-        // The later handlers only accept the exact path "/websocket", so drop the query string
-        request.setUri(query.path());
-        PlayerData data = new PlayerData(name, new EnumMap<>(GameType.class), new EnumMap<>(GameType.class), null, null);
-        ctx.channel().attr(ChannelAttributes.playerSession).set(new PlayerSession(ctx.channel(), matchMaking, data, gameManager));
-        ctx.fireUserEventTriggered(new AuthSuccessEvent());
-        ctx.fireChannelRead(request);
+        // potential db call
+        threadPool.execute(() -> {
+            Optional<PlayerInfo> player;
+            try {
+                player = authenticator.authenticate(request);
+            } catch (RuntimeException e) {
+                logger.log(Level.INFO, "Authentication failed", e);
+                player = Optional.empty();
+            }
+            if (player.isEmpty()) {
+                closeChannel(ctx,request);
+                return;
+            }
+
+            final PlayerInfo info = player.get();
+            request.setUri(new QueryStringDecoder(request.uri()).path());
+
+            ctx.executor().execute(() -> {
+
+                if(!ctx.channel().isActive()) {
+                    request.release();
+                    return;
+                }
+
+                ctx.pipeline().remove(AuthenticationHandler.class);
+                boolean owner = onlinePlayers.connect(info.id());
+                ctx.channel().attr(ChannelAttributes.firstChannel)
+                        .set(owner);
+                if(!owner) {
+                    closeChannel(ctx,request);
+                    return;
+                }
+                ctx.channel().attr(ChannelAttributes.playerSession)
+                        .set(new PlayerSession(ctx.channel(), matchMakingManager, info, gameManager));
+
+                ctx.fireChannelRead(request);
+            });
+
+
+        });
+    }
+    private void closeChannel(ChannelHandlerContext ctx,FullHttpRequest request) {
+        request.release();
+        ctx.writeAndFlush(new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.UNAUTHORIZED))
+                .addListener(ChannelFutureListener.CLOSE);
     }
 
-    // probably should have an exceptoin handler here or something
 }

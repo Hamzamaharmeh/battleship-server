@@ -3,7 +3,8 @@ package hamza.maharmeh.gameServer.handlers.inbound;
 import hamza.maharmeh.dto.messages.*;
 import hamza.maharmeh.gameServer.game.meta.GameRepository;
 import hamza.maharmeh.gameServer.game.meta.player.PlayerSession;
-import hamza.maharmeh.gameServer.handlers.ChannelAttributes;
+import hamza.maharmeh.gameServer.ChannelAttributes;
+import hamza.maharmeh.gameServer.handlers.OnlinePlayers;
 import hamza.maharmeh.util.ThreadPool;
 import io.netty.channel.ChannelHandler;
 import io.netty.channel.ChannelHandlerContext;
@@ -11,17 +12,19 @@ import io.netty.channel.SimpleChannelInboundHandler;
 import io.netty.handler.codec.http.websocketx.WebSocketServerProtocolHandler;
 import org.springframework.stereotype.Component;
 
-// One instance (Spring bean) is shared by every connection; safe because it keeps no per-connection state
 @ChannelHandler.Sharable
 @Component
 public class MessageToPlayerHandler extends SimpleChannelInboundHandler<Message> {
 
     private final ThreadPool threadPool;
     private final GameRepository gameRepository;
+    private final OnlinePlayers onlinePlayers;
     public  MessageToPlayerHandler(ThreadPool threadPool,
-                                   GameRepository gameRepository) {
+                                   GameRepository gameRepository,
+                                   OnlinePlayers onlinePlayers) {
         this.threadPool = threadPool;
         this.gameRepository = gameRepository;
+        this.onlinePlayers = onlinePlayers;
     }
 
     @Override
@@ -38,6 +41,10 @@ public class MessageToPlayerHandler extends SimpleChannelInboundHandler<Message>
         PlayerSession playerSession = ctx.channel().attr(ChannelAttributes.playerSession).get();
         if(playerSession != null) {
             playerSession.receiveMessageFromClient(new DisconnectedMessage());
+            
+            if(ctx.channel().attr(ChannelAttributes.firstChannel).get())
+                onlinePlayers.disconnect(playerSession.id());
+
         }
     }
 

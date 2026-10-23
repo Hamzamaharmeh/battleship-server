@@ -1,9 +1,8 @@
 package hamza.maharmeh.dto.messages;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import hamza.maharmeh.gameServer.game.GameType;
 
-public record JoinMatchmakingMessage(@JsonProperty("game_type") GameType gameType) implements SessionMessage {
+public record JoinMatchmakingMessage(@JsonProperty("game_type") String gameType) implements SessionMessage {
 
     @Override
     public MessageType type() {

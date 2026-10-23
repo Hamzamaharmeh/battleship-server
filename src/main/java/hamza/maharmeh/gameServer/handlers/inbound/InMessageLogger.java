@@ -1,5 +1,6 @@
 package hamza.maharmeh.gameServer.handlers.inbound;
 
+import hamza.maharmeh.dto.messages.HeartBeatMessage;
 import hamza.maharmeh.dto.messages.Message;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.SimpleChannelInboundHandler;
@@ -12,7 +13,7 @@ public class InMessageLogger extends SimpleChannelInboundHandler<Message> {
 
     @Override
     public void channelRead0(ChannelHandlerContext ctx, Message msg) throws Exception {
-        logger.info("Input " + msg.toString());
+        if(!(msg instanceof HeartBeatMessage))logger.info("Input " + msg.toString());
         ctx.fireChannelRead(msg);
     }
 }

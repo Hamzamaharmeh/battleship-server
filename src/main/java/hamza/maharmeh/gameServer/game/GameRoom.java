@@ -1,61 +1,128 @@
 package hamza.maharmeh.gameServer.game;
 
 import hamza.maharmeh.dto.messages.*;
-import hamza.maharmeh.gameServer.game.meta.InvalidMessageException;
 import hamza.maharmeh.gameServer.game.meta.mailbox.MailBox;
 import hamza.maharmeh.gameServer.game.meta.mailbox.PolledMailBox;
 import hamza.maharmeh.gameServer.game.meta.player.PlayerSession;
 import lombok.Getter;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.*;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-public class GameRoom<P extends GamePhase, M extends GameMove> {
-    private static final ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor();
+/**
+ * A rejected join removes the player's room assignment.
+ */
+public class GameRoom implements RoomHooks {
+
+    private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+    private final TaskQueue taskQueue = new TaskQueue();
+    private final GameHooks gameHooks;
+    private int seatIndex = 0;
+    private boolean started = false;
+    // hook methods
+
+    public void send(Seat seat, Message message) {
+        if(!seatPlayers.containsKey(seat)) return;
+        seatPlayers.get(seat).receiveMessageFromGame(message);
+    }
+    public void broadcast(Message message) {
+        for(PlayerSession session : playerSeats.keySet()) {
+            session.receiveMessageFromGame(message);
+        }
+    }
+    public void kick(Seat seat) {
+        // might need a kick message now
+        detach(seat);
+    }
+    public void runParallel(Runnable task,Consumer<Exception> errorCallback) {
+        executor.submit(() -> {
+            try {
+                task.run();
+            }catch(Exception e) {
+                errorCallback.accept(e);
+            }
+        });
+    }
+    public void runParallel(Runnable task) {
+        runParallel(task, e -> {});
+    }
+
+    public int runAfter(Runnable runnable,Consumer<Exception> errorHanlder, Duration delay) {
+        return taskQueue.add(runnable,errorHanlder, delay);
+    }
+    public int runAfter(Runnable runnable, Duration delay) {
+        return runAfter(runnable, e -> {}, delay);
+    }
+    public boolean cancel(int id) {
+        return taskQueue.cancel(id);
+    }
+
+    public void start() {
+        started = true;
+    }
+    public void close() {
+        if(closed) return;
+        closed = true;
+        try {
+            gameHooks.onRoomShutdown();
+        }catch(Exception e) {
+            logger.log(Level.SEVERE, "Exception in room " + id + " while closing", e);
+        }
+        playerSeats.keySet().forEach(m -> m.leaveRoom(id));
+        tickTask.cancel(false);
+        executor.shutdownNow();
+        onClose.accept(id);
+    }
+    private static final ScheduledExecutorService ticker = Executors.newSingleThreadScheduledExecutor();
     private static final Logger logger = Logger.getLogger(GameRoom.class.getName());
-    private final Game<P,M> game;
-    private final GameProtocol<P,M> gameProtocol;
     private final PolledMailBox inputBox;
     private final Map<PlayerSession,Seat> playerSeats;
     private final Map<Seat, PlayerSession> seatPlayers;
-    private final Map<Seat, Instant> disconnectedPlayers;
     private final Consumer<String> onClose;
-    private final List<PlayerSession> members;
-    private boolean resultSent;
     @Getter
     private String id;
     private final ScheduledFuture<?> tickTask;
     private boolean closed = false;
-    private boolean someoneLeft = false;
-    public GameRoom(Game<P,M> game, GameProtocol<P,M> gameProtocol, PolledMailBox inputBox, Consumer<String> onClose) {
-        this.game = game;
-        this.gameProtocol = gameProtocol;
+    public GameRoom(Function<RoomHooks, GameHooks> gameFactory, PolledMailBox inputBox, Consumer<String> onClose, long tickRateMilli) {
         this.inputBox = inputBox;
         this.playerSeats = new HashMap<>();
         this.seatPlayers = new HashMap<>();
-        this.disconnectedPlayers = new HashMap<>();
         this.onClose = onClose;
-        members = new ArrayList<>();
         this.id = UUID.randomUUID().toString();
-        tickTask = executor.scheduleAtFixedRate(this::gameTick,0,game.tickIntervalInMillis(), TimeUnit.MILLISECONDS);
+        this.gameHooks = gameFactory.apply(this);
+        gameHooks.onRoomCreation();
+        tickTask = ticker.scheduleAtFixedRate(this::gameTick,0,tickRateMilli, TimeUnit.MILLISECONDS);
     }
 
     public void gameTick() {
         try {
-            checkReconnectDeadlines();
-        }catch(RuntimeException e){
-            logger.log(Level.SEVERE, "Room " + id + " failed checking reconnect deadlines", e);
+
+            gameHooks.onGameTick();
+            if(closed) return;
+            taskQueue.runUntil(Instant.now());
+            inputBox.drain()
+                    .drainIfOrDrop((_, msg) -> msg instanceof JoinGameMessage || msg instanceof ReconnectedMessage)
+                        .or((session,_) -> playerSeats.containsKey(session))
+                        .and((_,msg) ->
+                                switch(msg) {
+                                    case GameMessage _ -> started;
+                                    case SessionMessage _, RoomMessage _ -> true;
+                                }
+                        )
+                    .limit(10)
+                    .until((_,_) -> closed)
+                    .consume(this::safeHandler);
+        }catch(Exception e) {
+
+            logger.log(Level.SEVERE, "Room " + id + " crashed", e);
+            close();
         }
-        inputBox.drain()
-                .limit(10)
-                .consume(this::safeHandler);
     }
 
     public MailBox getInputBox() {
@@ -74,32 +141,8 @@ public class GameRoom<P extends GamePhase, M extends GameMove> {
         switch (message) {
             case RoomMessage m ->
                 roomMessageHandler(session,m);
-            case GameMessage m -> {
-                if(!game.isStarted()){
-                    session.receiveMessageFromGame(new NotOkMessage(message, "Game has not started"));
-                    break;
-                }
-                try {
-                    M move;
-                    try {
-                        move = gameProtocol.toMove(m);
-                    }catch(InvalidMessageException e){
-                        session.receiveMessageFromGame(new NotOkMessage(message,e.getMessage()));
-                        return;
-                    }
-                    MoveResult<P> moveResult = game.processMove(playerSeats.get(session),move);
-                    switch(moveResult) {
-                        case MoveResult.Accepted<P> (P _, List<GameEvent> events)  ->  {
-                            session.receiveMessageFromGame(new OkMessage(message));
-                            stateChanged(events);
-                        }
-                        case MoveResult.Rejected<P> r ->
-                                session.receiveMessageFromGame(new NotOkMessage(message,r.reason()));
-                    }
-                } catch(IllegalArgumentException e) {
-                    session.receiveMessageFromGame(new NotOkMessage(m,e.getMessage()));
-                }
-            }
+            case GameMessage m ->
+                gameHooks.onMessage(playerSeats.get(session), m);
             case SessionMessage _ ->
                 throw new IllegalArgumentException("Session messages are not allowed in game room");
 
@@ -107,10 +150,11 @@ public class GameRoom<P extends GamePhase, M extends GameMove> {
     }
     private void roomMessageHandler(PlayerSession session,RoomMessage msg){
         switch(msg) {
-            case DisconnectedMessage _ , QuitMessage _ when !game.isStarted() -> leaveLobby(session);
             case DisconnectedMessage _ ->
-                game.disconnectTime().ifPresentOrElse(t -> scheduleDisconnect(playerSeats.get(session),t),
-                        () -> playerLeft(playerSeats.get(session)));
+                gameHooks.onDisconnect(playerSeats.get(session));
+                //game.disconnectTime().ifPresentOrElse(t -> scheduleDisconnect(playerSeats.get(session),t),
+                        //() -> playerLeft(playerSeats.get(session)));
+
             case ReconnectedMessage _ -> {
                 PlayerSession oldSession = null;
                 Seat oldSeat = null;
@@ -120,113 +164,57 @@ public class GameRoom<P extends GamePhase, M extends GameMove> {
                         oldSeat =  playerSeats.get(sess);
                     }
                 }
-                var res = disconnectedPlayers.remove(playerSeats.get(oldSession));
-                if(res == null) {
-                    session.receiveMessageFromGame(new NotOkMessage(msg,"Timed out and could not reconnect"));
+                if(oldSession == session) {
+                    session.receiveMessageFromGame(new NotOkMessage(msg, "Already connected"));
+                    break;
+                }
+                if(oldSeat == null) {
+                    session.receiveMessageFromGame(new NotOkMessage(msg,"Could not reconnect to game"));
+                    break;
+                }
+
+                boolean res = gameHooks.canReconnect(playerSeats.get(oldSession));
+                if(!res) {
+                    session.receiveMessageFromGame(new NotOkMessage(msg,"Could not reconnect to game"));
                 }else {
+
+                    // this is doing a lot of shit that you need to know without being very explicet
                     session.receiveMessageFromGame(new OkMessage(msg));
-                    seatPlayers.put(oldSeat,session);
-                    playerSeats.remove(oldSession);
-                    playerSeats.put(session,oldSeat);
-                    members.remove(oldSession);
-                    members.add(session);
+                    detach(oldSeat);
+                    attach(session,oldSeat);
+                    gameHooks.onReconnect(oldSeat);
                 }
             }
-            case JoinGameMessage _ -> playerJoin(session);
-            case QuitMessage _ -> playerLeft(playerSeats.get(session));
-        }
-    }
-    private void stateChanged(List<GameEvent> events) {
-        P phase = game.getCurrentPhase();
-
-        seatPlayers.forEach((seat,session) -> session.receiveMessageFromGame(
-                gameProtocol.toMessage(phase,events,seat)
-        ));
-
-        Optional<Map<Seat,Outcome>> outcome = game.getOutcome();
-        if(outcome.isPresent() && !resultSent) {
-            resultSent = true;
-            sendResults(outcome.get());
-        }else if(outcome.isEmpty()){
-            resultSent = false;
-        }
-        if(outcome.isPresent() && someoneLeft) {
-            close();
-        }
-    }
-    private void sendResults(Map<Seat,Outcome> outcomes) {
-
-        outcomes.forEach((seat, outcome) ->{
-            var session = seatPlayers.get(seat);
-            var messageType = switch(outcome.result()) {
-                case WIN -> MessageType.WIN;
-                case LOSS -> MessageType.LOSE;
-                case DRAW -> MessageType.DRAW;
-            };
-            session.receiveMessageFromGame(new SimpleMessage(messageType));
-            session.recordResult(outcome.result());
-        });
-    }
-    private void playerLeft(Seat seat) {
-        someoneLeft=true;
-        game.leave(seat);
-        stateChanged(List.of());
-    }
-    private void scheduleDisconnect(Seat seat, int seconds) {
-        disconnectedPlayers.put(seat, Instant.now().plusSeconds(seconds));
-        // tell everyone else that the game is paused until this seat comes back or runs out of time
-        seatPlayers.forEach((other, player) -> {
-            if (!other.equals(seat)) {
-                player.receiveMessageFromGame(new WaitMessage(seconds, "Opponent disconnected"));
+            case JoinGameMessage m -> {
+                if(gameHooks.canJoin(session.playerInfo())) {
+                    Seat seat = new Seat(seatIndex++);
+                    attach(session,seat);
+                    gameHooks.onJoin(seat,session.playerInfo());
+                }else {
+                    session.leaveRoom(this.id);
+                    session.receiveMessageFromGame(new NotOkMessage(m,"Join request rejected"));
+                }
             }
-        });
-    }
-    private void checkReconnectDeadlines() {
-        Instant now = Instant.now();
-        Iterator<Map.Entry<Seat,Instant>> it = disconnectedPlayers.entrySet().iterator();
-        while(it.hasNext()) {
-            var entry = it.next();
-            if(entry.getValue().isBefore(now)) {
-                it.remove();
-                members.remove(seatPlayers.get(entry.getKey()));
-                playerLeft(entry.getKey());
+            case QuitMessage _ -> {
+                var seat = playerSeats.get(session);
+                gameHooks.onQuit(seat);
+                detach(seat);
             }
         }
     }
-    private void start() {
-        int indx = 0;
-        for(PlayerSession session : members) {
-            playerSeats.put(session,new Seat(indx));
-            seatPlayers.put(new Seat(indx),session);
-            session.receiveMessageFromGame(new SimpleMessage(MessageType.GAME_STARTED));
-            indx++;
-        }
-        game.start(indx);
-        stateChanged(List.of());
-    }
-    private void close() {
-        if(closed) return;
-        closed = true;
-        members.forEach(PlayerSession::leaveRoom);
-        tickTask.cancel(false);
-        onClose.accept(id);
+    private void attach(PlayerSession session, Seat seat) {
+        playerSeats.put(session,seat);
+        seatPlayers.put(seat,session);
 
-    }
-    private void playerJoin(PlayerSession session) {
-        if(members.size() < game.maxPlayerCount() && !members.contains(session)) {
-            members.add(session);
-            if(members.size() == game.maxPlayerCount()) {
-                start();
-            }
-        }
-    }
-    private void leaveLobby(PlayerSession playerSession) {
-        members.remove(playerSession);
-        playerSession.leaveRoom();
-        if(members.isEmpty()) this.close();
 
-        members.forEach(m -> m.receiveMessageFromGame(
-                new SimpleMessage(MessageType.INFO, "A player has left the lobby")
-        ));
+        session.enterRoom(this.id);
+    }
+    private void detach(Seat seat) {
+        if(!seatPlayers.containsKey(seat)) return;
+        var sess = seatPlayers.get(seat);
+        seatPlayers.remove(seat);
+        playerSeats.remove(sess);
+
+        sess.leaveRoom(this.id);
     }
 }

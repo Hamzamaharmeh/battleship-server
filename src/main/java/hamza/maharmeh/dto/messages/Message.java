@@ -4,9 +4,9 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
-import hamza.maharmeh.gameServer.game.battleship.messages.BattleshipRematchMessage;
-import hamza.maharmeh.gameServer.game.battleship.messages.BoardSetupMessage;
-import hamza.maharmeh.gameServer.game.battleship.messages.FireTorpedoMessage;
+import hamza.maharmeh.examples.battleship.messages.BattleshipRematchMessage;
+import hamza.maharmeh.examples.battleship.messages.BoardSetupMessage;
+import hamza.maharmeh.examples.battleship.messages.FireTorpedoMessage;
 
 @JsonTypeInfo(
         use = JsonTypeInfo.Id.NAME,
@@ -26,7 +26,8 @@ import hamza.maharmeh.gameServer.game.battleship.messages.FireTorpedoMessage;
         @JsonSubTypes.Type(value = WaitMessage.class, name = "WAIT"),
         @JsonSubTypes.Type(value = OkMessage.class, name = "OK"),
         @JsonSubTypes.Type(value = NotOkMessage.class, name = "NOT_OK"),
-        @JsonSubTypes.Type(value = StateUpdateMessage.class, name="STATE_UPDATE")
+        @JsonSubTypes.Type(value = StateUpdateMessage.class, name="STATE_UPDATE"),
+        @JsonSubTypes.Type(value = HeartBeatMessage.class, name="HEART_BEAT")
 })
 public interface Message {
 

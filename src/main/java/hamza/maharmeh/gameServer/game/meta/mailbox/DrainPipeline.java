@@ -9,7 +9,8 @@ import java.util.function.BiPredicate;
 public class DrainPipeline {
 
     private int limit = Integer.MAX_VALUE;
-    private BiPredicate<PlayerSession, ClientMessage> drainIf = (p,m) -> true;
+    private ConditionalPipeline keepCondition = new ConditionalPipeline(this, (p, m) -> true);
+    private ConditionalPipeline dropCondition = new ConditionalPipeline(this, (p, m) -> true);
     private BiPredicate<PlayerSession,ClientMessage> drainUntilInclusive =  (p, m) -> false;
     private BiPredicate<PlayerSession,ClientMessage> drainUntil = (p, m) -> false;
     Iterable<StandardMailBox.Envelope> iterable;
@@ -21,9 +22,20 @@ public class DrainPipeline {
         this.limit = limit;
         return this;
     }
-    public DrainPipeline drainIf(BiPredicate<PlayerSession,ClientMessage> predicate) {
-        this.drainIf = predicate;
-        return this;
+
+    /**
+     *
+     * @param predicate decides whether to drain or keep it in the mailbox
+     * @return
+     */
+    public ConditionalPipeline drainIfOrKeep(BiPredicate<PlayerSession,ClientMessage> predicate) {
+        this.keepCondition = new ConditionalPipeline(this, predicate);
+        return keepCondition;
+    }
+
+    public ConditionalPipeline drainIfOrDrop(BiPredicate<PlayerSession,ClientMessage> predicate) {
+        this.dropCondition = new ConditionalPipeline(this, predicate);
+        return dropCondition;
     }
     public DrainPipeline untilInclusive(BiPredicate<PlayerSession,ClientMessage> predicate) {
         this.drainUntilInclusive = predicate;
@@ -41,16 +53,21 @@ public class DrainPipeline {
         while(iterator.hasNext() && count < limit){
             var e = iterator.next();
 
-            if(drainIf.test(e.sender(),e.message())) {
-                if(drainUntil.test(e.sender(),e.message())) {
-                    break;
-                }
-                consumer.accept(e.sender(),e.message());
+            if(!dropCondition.test(e.sender(),e.message())) {
                 iterator.remove();
-                count++;
-                if(drainUntilInclusive.test(e.sender(),e.message())) {
-                    break;
-                }
+                continue;
+            }
+            if(!keepCondition.test(e.sender(),e.message())) {
+                continue;
+            }
+            if(drainUntil.test(e.sender(),e.message())) {
+                break;
+            }
+            consumer.accept(e.sender(),e.message());
+            iterator.remove();
+            count++;
+            if(drainUntilInclusive.test(e.sender(),e.message())) {
+                break;
             }
         }
     }

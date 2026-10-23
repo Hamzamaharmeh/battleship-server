@@ -46,9 +46,7 @@ public class WebSocketServerInitilizer extends ChannelInitializer<Channel> {
                 authHandler,
                 httpRequestHandler,
                 new WebSocketServerProtocolHandler("/websocket"),
-                // close a connection after 5 minutes without any message from the client
-                // (browsers can't send WebSocket pings from JavaScript, so idle players need room)
-                new IdleStateHandler(300,0,0),
+                new IdleStateHandler(15,0,0),
                 new TextFrameHandler(),
                 new InMessageLogger(),
                 messageToPlayerHandler,
