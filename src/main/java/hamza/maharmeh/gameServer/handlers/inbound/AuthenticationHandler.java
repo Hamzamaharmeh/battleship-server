@@ -59,7 +59,7 @@ public class AuthenticationHandler extends ChannelInboundHandlerAdapter {
             return;
         }
         // potential db call
-        threadPool.execute(() -> {
+        threadPool.executeVirtualOnce(() -> {
             Optional<PlayerInfo> player;
             try {
                 player = authenticator.authenticate(request);
@@ -95,8 +95,6 @@ public class AuthenticationHandler extends ChannelInboundHandlerAdapter {
 
                 ctx.fireChannelRead(request);
             });
-
-
         });
     }
     private void closeChannel(ChannelHandlerContext ctx,FullHttpRequest request) {
