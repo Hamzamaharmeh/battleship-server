@@ -17,10 +17,10 @@ public class BattleshipMatchMaking implements MatchMaking {
     }
 
     @Override
-    public void submit(PlayerInfo info, String game) {
+    public void submit(PlayerInfo info) {
         queue.add(info);
         if (queue.size() >= 2) {
-            manager.createGame(game, List.of(queue.poll(), queue.poll()));
+            manager.createGame("BATTLESHIP", List.of(queue.poll(), queue.poll()));
         }
     }
 
