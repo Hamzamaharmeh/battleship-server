@@ -63,8 +63,8 @@ public class DrainPipeline {
             if(drainUntil.test(e.sender(),e.message())) {
                 break;
             }
-            consumer.accept(e.sender(),e.message());
             iterator.remove();
+            consumer.accept(e.sender(),e.message());
             count++;
             if(drainUntilInclusive.test(e.sender(),e.message())) {
                 break;

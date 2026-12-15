@@ -8,11 +8,13 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 public class TaskQueue {
+
     record Task(int id,Runnable task, Consumer<Exception> errorHandler, Instant deadline) {}
     private final PriorityQueue<Task> taskQueue = new PriorityQueue<>(Comparator.comparing(a -> a.deadline));
     private final Map<Integer,Task> taskLookup = new HashMap<>();
     private final AtomicInteger idGenerator = new AtomicInteger();
     private final Semaphore mutex = new Semaphore(1);
+
 
     public int add(Runnable task,Consumer<Exception> errorHandler, Duration duration) {
         int id = idGenerator.getAndIncrement();

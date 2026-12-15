@@ -56,10 +56,10 @@ public class PlayerSession {
         enterRoom(room.getId());
         room.getInputBox().submit(this,new JoinGameMessage());
     }
-    public void enterRoom(String roomId) {
+    public void enterRoom(long roomId) {
         gameRepository.assignPlayer(player.id(), roomId);
     }
-    public void leaveRoom(String roomId) {
+    public void leaveRoom(long roomId) {
         gameRepository.unassignPlayer(player.id(), roomId);
     }
 

@@ -7,27 +7,29 @@ import hamza.maharmeh.gameServer.game.PlayerInfo;
 import hamza.maharmeh.gameServer.game.meta.mailbox.PolledMailBox;
 import hamza.maharmeh.gameServer.game.meta.player.PlayerSession;
 import jakarta.annotation.PreDestroy;
-import org.springframework.stereotype.Component;
-
+import lombok.Setter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
-@Component
 public class MatchMakingManager {
 
     private final PolledMailBox mailBox;
     private final GameManager gameManager;
     private final Map<String,PlayerSession> playerInfoMap = new HashMap<>();
-    private final MatchMaking matchMaking;
+    private final Map<String,String> playerGames = new HashMap<>();
+    @Setter
+    private Map<String,MatchMaking> matchMakingMap = new HashMap<>();
+    private final Logger logger = Logger.getAnonymousLogger();
 
     ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
-    public MatchMakingManager(PolledMailBox mailBox,GameManager gameManager, MatchMaking matchMaking) {
+    public MatchMakingManager(PolledMailBox mailBox,GameManager gameManager) {
         this.mailBox = mailBox;
-        this.matchMaking = matchMaking;
         this.gameManager = gameManager;
         scheduler.scheduleAtFixedRate(this::tick, 0, 1, TimeUnit.SECONDS);
     }
@@ -45,37 +47,65 @@ public class MatchMakingManager {
         for(PlayerInfo i : info){
             var sess = playerInfoMap.get(i.id());
             if(sess == null) continue;
-            playerInfoMap.remove(i.id());
+            //playerInfoMap.remove(i.id());
+            removePlayer(i.id());
             sess.joinRoom(room);
         }
     }
-    public boolean cancel(PlayerSession session) {
-        return matchMaking.cancel(session.playerInfo());
+
+    private boolean cancel(PlayerSession session) {
+        String game = playerGames.get(session.playerInfo().id());
+        if(game == null) return false;
+        boolean res =  matchMakingMap.get(game).cancel(session.playerInfo());
+        if(!res) return false;
+        removePlayer(session.id());
+        return res;
     }
     private void tick() {
-        mailBox.drain().consume((sess,msg) -> {
-            switch (msg) {
-                case JoinMatchmakingMessage join ->  {
-                    if(playerInfoMap.containsKey(sess.id()) || sess.isInGame()) {
-                        sess.receiveMessageFromGame(new NotOkMessage(msg));
-                        break;
-                    }
-                    playerInfoMap.put(sess.id(),sess);
-                    matchMaking.submit(sess.playerInfo(),join.gameType());
-                    sess.receiveMessageFromGame(new OkMessage(msg));
-                }
-                case CancelMatchmakingMessage _ ->{
-                    if(cancel(sess)) {
-                        playerInfoMap.remove(sess.id());
+        try {
+            mailBox.drain().consume((sess,msg) -> {
+                switch (msg) {
+                    case JoinMatchmakingMessage join ->  {
+                        if(playerInfoMap.containsKey(sess.id()) || sess.isInGame() || !matchMakingMap.containsKey(join.gameType())) {
+                            sess.receiveMessageFromGame(new NotOkMessage(msg));
+                            break;
+                        }
                         sess.receiveMessageFromGame(new OkMessage(msg));
-                    }else {
-                        sess.receiveMessageFromGame(new NotOkMessage(msg));
-                    }
-                }
-                case DisconnectedMessage _ -> cancel(sess);
 
-                default -> throw new IllegalArgumentException();
-            }
-        });
+                        addPlayer(sess.id(),sess, join.gameType());
+                        matchMakingMap.get(join.gameType()).submit(sess.playerInfo());
+                    }
+                    case CancelMatchmakingMessage _ ->{
+                        if(cancel(sess)) {
+                            //playerInfoMap.remove(sess.id());
+                            sess.receiveMessageFromGame(new OkMessage(msg));
+                        }else {
+                            sess.receiveMessageFromGame(new NotOkMessage(msg));
+                        }
+                    }
+                    case DisconnectedMessage _ -> cancel(sess);
+
+                    default -> throw new IllegalArgumentException();
+                }
+            });
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, "An exception was thrown in matchmaking manager ", e);
+        }
+    }
+
+    /**
+     * This is the only place that adds to the player maps
+     */
+    private void addPlayer(String id,PlayerSession session, String game) {
+        playerInfoMap.put(id,session);
+        playerGames.put(id,game);
+    }
+
+    /**
+     * This is the only place that removes from player maps
+     */
+    private void removePlayer(String id) {
+        playerInfoMap.remove(id);
+        playerGames.remove(id);
     }
 }

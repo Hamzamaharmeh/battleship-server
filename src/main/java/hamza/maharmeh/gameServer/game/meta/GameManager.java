@@ -8,23 +8,23 @@ import java.util.function.Supplier;
 
 public class GameManager implements GameRepository{
 
-    private final Map<String, GameRoom> games = new ConcurrentHashMap<>();
-    private final Map<String,String> playerRooms = new ConcurrentHashMap<>(); // playerId -> roomId
+    private final Map<Long, GameRoom> games = new ConcurrentHashMap<>();
+    private final Map<String,Long> playerRooms = new ConcurrentHashMap<>(); // playerId -> roomId
     private final Map<String, Supplier<GameRoom>> registry = new HashMap<>();
     public void registerGame(String type, Supplier<GameRoom> game){
         registry.put(type,game);
     }
 
-    public Optional<GameRoom> find(String id) {
+    public Optional<GameRoom> find(long id) {
         return Optional.ofNullable(games.get(id));
     }
     public Optional<GameRoom> findRoom(String playerId) {
         return Optional.ofNullable(playerRooms.get(playerId)).flatMap(this::find);
     }
-    public void assignPlayer(String playerId, String roomId) {
+    public void assignPlayer(String playerId, long roomId) {
         playerRooms.put(playerId, roomId);
     }
-    public void unassignPlayer(String playerId, String roomId) {
+    public void unassignPlayer(String playerId, long roomId) {
         playerRooms.remove(playerId, roomId);
     }
 
@@ -33,9 +33,9 @@ public class GameManager implements GameRepository{
         games.put(game.getId(), game);
         return game;
     }
-    public void remove(String id) {
+    public void remove(long id) {
         games.remove(id);
-        playerRooms.values().removeIf(id::equals);
+        playerRooms.values().removeIf(roomId -> roomId == id);
     }
 
     private GameRoom getInstance(String type){

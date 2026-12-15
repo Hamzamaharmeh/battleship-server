@@ -1,5 +1,6 @@
 package hamza.maharmeh.util;
 
+import hamza.maharmeh.gameServer.game.GameRoom;
 import org.springframework.stereotype.Component;
 
 import java.io.Closeable;
@@ -20,10 +21,12 @@ public class ThreadPool implements Closeable {
         }
     }
 
-    // I could make it less general and just take the game room which I think is better
-    // I will do that after making room's id into an integer
-    public ScheduledFuture<?> execute(Runnable task, int tickRateMillie, int executor) {
-        return executors[executor % executors.length].scheduleAtFixedRate(task, 0, tickRateMillie, TimeUnit.MILLISECONDS);
+    public ScheduledFuture<?> execute(Runnable task, long tickRateMillie, long executor) {
+        return executors[(int)(executor % executors.length)].scheduleAtFixedRate(task, 0, tickRateMillie, TimeUnit.MILLISECONDS);
+    }
+
+    public ScheduledFuture<?> execute(GameRoom gameRoom) {
+        return execute(gameRoom::gameTick, gameRoom.getTickRateMilli(), gameRoom.getId());
     }
 
     public void executeVirtualOnce(Runnable task) {

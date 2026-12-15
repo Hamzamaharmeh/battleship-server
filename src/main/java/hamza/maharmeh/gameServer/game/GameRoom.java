@@ -4,12 +4,14 @@ import hamza.maharmeh.dto.messages.*;
 import hamza.maharmeh.gameServer.game.meta.mailbox.MailBox;
 import hamza.maharmeh.gameServer.game.meta.mailbox.PolledMailBox;
 import hamza.maharmeh.gameServer.game.meta.player.PlayerSession;
+import hamza.maharmeh.util.ThreadPool;
 import lombok.Getter;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.logging.Level;
@@ -20,28 +22,59 @@ import java.util.logging.Logger;
  */
 public class GameRoom implements RoomHooks {
 
-    private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+    private static final AtomicLong idGenerator = new AtomicLong();
+
+    private final ThreadPool threadPool;
+    private final ScheduledFuture<?> future;
     private final TaskQueue taskQueue = new TaskQueue();
     private final GameHooks gameHooks;
+    @Getter
+    private final long tickRateMilli;
+    @Getter
+    private final long id;
     private int seatIndex = 0;
     private boolean started = false;
+
+    private static final Logger logger = Logger.getLogger(GameRoom.class.getName());
+    private final PolledMailBox inputBox;
+    private final Map<PlayerSession,Seat> playerSeats;
+    private final Map<Seat, PlayerSession> seatPlayers;
+    private final Consumer<Long> onClose;
+    private boolean closed = false;
+
+    public GameRoom(Function<RoomHooks, GameHooks> gameFactory, PolledMailBox inputBox, Consumer<Long> onClose, long tickRateMilli, ThreadPool threadPool) {
+        this.tickRateMilli = tickRateMilli;
+        this.threadPool = threadPool;
+        this.inputBox = inputBox;
+        this.playerSeats = new HashMap<>();
+        this.seatPlayers = new HashMap<>();
+        this.onClose = onClose;
+        this.id = idGenerator.getAndIncrement();
+        this.gameHooks = gameFactory.apply(this);
+        gameHooks.onRoomCreation();
+        this.future = threadPool.execute(this);
+    }
+
     // hook methods
 
     public void send(Seat seat, Message message) {
         if(!seatPlayers.containsKey(seat)) return;
         seatPlayers.get(seat).receiveMessageFromGame(message);
     }
+
     public void broadcast(Message message) {
         for(PlayerSession session : playerSeats.keySet()) {
             session.receiveMessageFromGame(message);
         }
     }
+
     public void kick(Seat seat) {
         // might need a kick message now
         detach(seat);
     }
+
     public void runParallel(Runnable task,Consumer<Exception> errorCallback) {
-        executor.submit(() -> {
+        threadPool.executeVirtualOnce(() -> {
             try {
                 task.run();
             }catch(Exception e) {
@@ -49,16 +82,19 @@ public class GameRoom implements RoomHooks {
             }
         });
     }
+
     public void runParallel(Runnable task) {
-        runParallel(task, e -> {});
+        runParallel(task, _ -> {});
     }
 
     public int runAfter(Runnable runnable,Consumer<Exception> errorHanlder, Duration delay) {
         return taskQueue.add(runnable,errorHanlder, delay);
     }
+
     public int runAfter(Runnable runnable, Duration delay) {
-        return runAfter(runnable, e -> {}, delay);
+        return runAfter(runnable, _ -> {}, delay);
     }
+
     public boolean cancel(int id) {
         return taskQueue.cancel(id);
     }
@@ -66,6 +102,7 @@ public class GameRoom implements RoomHooks {
     public void start() {
         started = true;
     }
+
     public void close() {
         if(closed) return;
         closed = true;
@@ -75,29 +112,8 @@ public class GameRoom implements RoomHooks {
             logger.log(Level.SEVERE, "Exception in room " + id + " while closing", e);
         }
         playerSeats.keySet().forEach(m -> m.leaveRoom(id));
-        tickTask.cancel(false);
-        executor.shutdownNow();
+        future.cancel(true);
         onClose.accept(id);
-    }
-    private static final ScheduledExecutorService ticker = Executors.newSingleThreadScheduledExecutor();
-    private static final Logger logger = Logger.getLogger(GameRoom.class.getName());
-    private final PolledMailBox inputBox;
-    private final Map<PlayerSession,Seat> playerSeats;
-    private final Map<Seat, PlayerSession> seatPlayers;
-    private final Consumer<String> onClose;
-    @Getter
-    private String id;
-    private final ScheduledFuture<?> tickTask;
-    private boolean closed = false;
-    public GameRoom(Function<RoomHooks, GameHooks> gameFactory, PolledMailBox inputBox, Consumer<String> onClose, long tickRateMilli) {
-        this.inputBox = inputBox;
-        this.playerSeats = new HashMap<>();
-        this.seatPlayers = new HashMap<>();
-        this.onClose = onClose;
-        this.id = UUID.randomUUID().toString();
-        this.gameHooks = gameFactory.apply(this);
-        gameHooks.onRoomCreation();
-        tickTask = ticker.scheduleAtFixedRate(this::gameTick,0,tickRateMilli, TimeUnit.MILLISECONDS);
     }
 
     public void gameTick() {
@@ -137,6 +153,7 @@ public class GameRoom implements RoomHooks {
             session.receiveMessageFromGame(new NotOkMessage(message, "Server error"));
         }
     }
+
     private void messageHandler(PlayerSession session, ClientMessage message) {
         switch (message) {
             case RoomMessage m ->
@@ -148,6 +165,7 @@ public class GameRoom implements RoomHooks {
 
         }
     }
+
     private void roomMessageHandler(PlayerSession session,RoomMessage msg){
         switch(msg) {
             case DisconnectedMessage _ ->
@@ -179,6 +197,9 @@ public class GameRoom implements RoomHooks {
                 }else {
 
                     // this is doing a lot of shit that you need to know without being very explicet
+
+                    // 15-Dec-2026 I don't know what the message above means I will check it later
+
                     session.receiveMessageFromGame(new OkMessage(msg));
                     detach(oldSeat);
                     attach(session,oldSeat);
