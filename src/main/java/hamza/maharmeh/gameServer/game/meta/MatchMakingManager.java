@@ -6,12 +6,14 @@ import hamza.maharmeh.gameServer.game.GameRoom;
 import hamza.maharmeh.gameServer.game.PlayerInfo;
 import hamza.maharmeh.gameServer.game.meta.mailbox.PolledMailBox;
 import hamza.maharmeh.gameServer.game.meta.player.PlayerSession;
+import hamza.maharmeh.util.ThreadPool;
 import jakarta.annotation.PreDestroy;
 import lombok.Setter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
@@ -26,17 +28,17 @@ public class MatchMakingManager {
     @Setter
     private Map<String,MatchMaking> matchMakingMap = new HashMap<>();
     private final Logger logger = Logger.getAnonymousLogger();
+    private final Future<?> cancelFuture;
 
-    ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
-    public MatchMakingManager(PolledMailBox mailBox,GameManager gameManager) {
+    public MatchMakingManager(PolledMailBox mailBox, GameManager gameManager, ThreadPool threadPool) {
         this.mailBox = mailBox;
         this.gameManager = gameManager;
-        scheduler.scheduleAtFixedRate(this::tick, 0, 1, TimeUnit.SECONDS);
+        cancelFuture = threadPool.execute(this::tick,  1000, 0);
     }
 
     @PreDestroy
     public void stop() {
-        scheduler.shutdown();
+        cancelFuture.cancel(true);
     }
 
     public void submit(PlayerSession session, ClientMessage msg) {

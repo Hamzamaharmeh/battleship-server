@@ -46,7 +46,7 @@ public class ServerConfiguration {
 
     @Bean
     public MatchMakingManager matchMakingManager(ThreadPool threadPool) {
-        MatchMakingManager manager = new MatchMakingManager(new StandardMailBox(), gameManager(threadPool));
+        MatchMakingManager manager = new MatchMakingManager(new StandardMailBox(), gameManager(threadPool), threadPool);
         ServiceLoader<GameDefinition> gameDefinitions = ServiceLoader.load(GameDefinition.class);
         Map<String,MatchMaking> matchmakingMap = new HashMap<>();
 
