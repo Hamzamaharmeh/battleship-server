@@ -7,7 +7,6 @@ import hamza.maharmeh.gameServer.game.meta.MatchMakingManager;
 import hamza.maharmeh.gameServer.game.meta.player.PlayerSession;
 import hamza.maharmeh.gameServer.ChannelAttributes;
 import hamza.maharmeh.gameServer.handlers.OnlinePlayers;
-import hamza.maharmeh.gameServer.handlers.events.AuthSuccessEvent;
 import hamza.maharmeh.util.ThreadPool;
 import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.ChannelHandler;
@@ -19,7 +18,6 @@ import io.netty.handler.codec.http.HttpResponseStatus;
 import io.netty.handler.codec.http.HttpVersion;
 import io.netty.handler.codec.http.QueryStringDecoder;
 import io.netty.util.ReferenceCountUtil;
-import org.springframework.stereotype.Component;
 
 import java.util.Optional;
 import java.util.logging.Level;
@@ -30,7 +28,6 @@ import java.util.logging.Logger;
  * then removes itself from the pipeline (see ExceptionHandler).
  */
 @ChannelHandler.Sharable
-@Component
 public class AuthenticationHandler extends ChannelInboundHandlerAdapter {
 
     private static final Logger logger = Logger.getLogger(AuthenticationHandler.class.getName());
@@ -54,10 +51,12 @@ public class AuthenticationHandler extends ChannelInboundHandlerAdapter {
 
     @Override
     public void channelRead(ChannelHandlerContext ctx, Object msg) {
+
         if (!(msg instanceof FullHttpRequest request)) {
             ReferenceCountUtil.release(msg);
             return;
         }
+
         // potential db call
         threadPool.executeVirtualOnce(() -> {
             Optional<PlayerInfo> player;
@@ -95,7 +94,9 @@ public class AuthenticationHandler extends ChannelInboundHandlerAdapter {
 
                 ctx.fireChannelRead(request);
             });
+
         });
+
     }
     private void closeChannel(ChannelHandlerContext ctx,FullHttpRequest request) {
         request.release();

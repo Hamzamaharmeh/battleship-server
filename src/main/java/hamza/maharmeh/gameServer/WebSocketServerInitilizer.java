@@ -13,38 +13,31 @@ import io.netty.handler.codec.http.cors.CorsConfigBuilder;
 import io.netty.handler.codec.http.cors.CorsHandler;
 import io.netty.handler.codec.http.websocketx.WebSocketServerProtocolHandler;
 import io.netty.handler.timeout.IdleStateHandler;
-import io.netty.util.concurrent.DefaultEventExecutorGroup;
-import io.netty.util.concurrent.EventExecutorGroup;
-import org.springframework.stereotype.Component;
 
-@Component
 public class WebSocketServerInitilizer extends ChannelInitializer<Channel> {
 
-    // SHould I make all the handlers as components ?
-    private final EventExecutorGroup eventExecutorGroup = new DefaultEventExecutorGroup(1);
     private final AuthenticationHandler authHandler;
-    private final HttpRequestHandler httpRequestHandler;
     private final MessageToPlayerHandler messageToPlayerHandler;
 
     public WebSocketServerInitilizer(AuthenticationHandler authHandler,
-                                     HttpRequestHandler httpRequestHandler,
                                      MessageToPlayerHandler messageToPlayerHandler) {
         this.authHandler = authHandler;
-        this.httpRequestHandler = httpRequestHandler;
         this.messageToPlayerHandler = messageToPlayerHandler;
     }
+
     @Override
     protected void initChannel(Channel ch) {
         CorsConfig corsConfig = CorsConfigBuilder.forAnyOrigin()
                 .allowedRequestMethods(HttpMethod.GET,HttpMethod.POST,HttpMethod.OPTIONS)
                 .allowedRequestHeaders("*")
                 .build();
+
         ch.pipeline().addLast(
                 new HttpServerCodec(),
                 new HttpObjectAggregator(65536),
                 new CorsHandler(corsConfig),
                 authHandler,
-                httpRequestHandler,
+                new HttpRequestHandler(),
                 new WebSocketServerProtocolHandler("/websocket"),
                 new IdleStateHandler(15,0,0),
                 new TextFrameHandler(),

@@ -1,13 +1,10 @@
 package hamza.maharmeh.util;
 
 import hamza.maharmeh.gameServer.game.GameRoom;
-import org.springframework.stereotype.Component;
 
-import java.io.Closeable;
 import java.util.concurrent.*;
 
-@Component
-public class ThreadPool implements Closeable {
+public class ThreadPool implements AutoCloseable {
 
     private final ScheduledExecutorService[] executors;
 

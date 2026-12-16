@@ -1,6 +1,7 @@
 package hamza.maharmeh.gameServer;
 
-import hamza.maharmeh.util.ThreadPool;
+import hamza.maharmeh.gameServer.handlers.inbound.AuthenticationHandler;
+import hamza.maharmeh.gameServer.handlers.inbound.MessageToPlayerHandler;
 import io.netty.bootstrap.ServerBootstrap;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelFuture;
@@ -8,26 +9,26 @@ import io.netty.channel.EventLoopGroup;
 import io.netty.channel.nio.NioEventLoopGroup;
 import io.netty.channel.socket.nio.NioServerSocketChannel;
 import lombok.Getter;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.SmartLifecycle;
-import org.springframework.stereotype.Component;
-@Component
-public class Server implements SmartLifecycle {
 
-    private final ThreadPool threadPool;
+import java.util.List;
+
+public class Server implements  AutoCloseable{
+
     private final int port;
     private final WebSocketServerInitilizer webSocketServerInitilizer;
+    private final List<AutoCloseable> resources;
     private EventLoopGroup group;
     private Channel serverChannel;
     @Getter
     private boolean isRunning = false;
 
-    public Server(WebSocketServerInitilizer webSocketServerInitilizer,
-                  @Value("${netty.server.port:8081}") int port,
-                  ThreadPool threadPool) {
-        this.webSocketServerInitilizer = webSocketServerInitilizer;
+    public Server(AuthenticationHandler authenticationHandler,
+                  MessageToPlayerHandler messageToPlayerHandler,
+                  int port,
+                  List<AutoCloseable> resources) {
+        this.webSocketServerInitilizer = new WebSocketServerInitilizer(authenticationHandler,messageToPlayerHandler);
         this.port = port;
-        this.threadPool = threadPool;
+        this.resources = resources;
     }
 
     public void start() {
@@ -46,7 +47,8 @@ public class Server implements SmartLifecycle {
             IO.println("Netty failed ");
         }
     }
-    public void stop() {
+
+    public void close() {
         if(serverChannel!=null){
             serverChannel.close();
         }
@@ -54,7 +56,14 @@ public class Server implements SmartLifecycle {
             group.shutdownGracefully();
         }
         isRunning = false;
-        threadPool.close();
+        for(AutoCloseable resource : resources) {
+            try {
+                resource.close();
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        }
+
         IO.println("Netty server stopped");
     }
 }

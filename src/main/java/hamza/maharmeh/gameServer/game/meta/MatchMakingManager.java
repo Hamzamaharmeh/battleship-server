@@ -7,19 +7,15 @@ import hamza.maharmeh.gameServer.game.PlayerInfo;
 import hamza.maharmeh.gameServer.game.meta.mailbox.PolledMailBox;
 import hamza.maharmeh.gameServer.game.meta.player.PlayerSession;
 import hamza.maharmeh.util.ThreadPool;
-import jakarta.annotation.PreDestroy;
 import lombok.Setter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-public class MatchMakingManager {
+public class MatchMakingManager implements AutoCloseable{
 
     private final PolledMailBox mailBox;
     private final GameManager gameManager;
@@ -36,8 +32,7 @@ public class MatchMakingManager {
         cancelFuture = threadPool.execute(this::tick,  1000, 0);
     }
 
-    @PreDestroy
-    public void stop() {
+    public void close() {
         cancelFuture.cancel(true);
     }
 

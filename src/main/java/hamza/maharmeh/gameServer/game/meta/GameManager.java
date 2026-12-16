@@ -11,6 +11,7 @@ public class GameManager implements GameRepository{
     private final Map<Long, GameRoom> games = new ConcurrentHashMap<>();
     private final Map<String,Long> playerRooms = new ConcurrentHashMap<>(); // playerId -> roomId
     private final Map<String, Supplier<GameRoom>> registry = new HashMap<>();
+
     public void registerGame(String type, Supplier<GameRoom> game){
         registry.put(type,game);
     }
@@ -21,9 +22,11 @@ public class GameManager implements GameRepository{
     public Optional<GameRoom> findRoom(String playerId) {
         return Optional.ofNullable(playerRooms.get(playerId)).flatMap(this::find);
     }
+
     public void assignPlayer(String playerId, long roomId) {
         playerRooms.put(playerId, roomId);
     }
+
     public void unassignPlayer(String playerId, long roomId) {
         playerRooms.remove(playerId, roomId);
     }
