@@ -7,10 +7,10 @@ import hamza.maharmeh.gameServer.game.PlayerInfo;
 import hamza.maharmeh.gameServer.game.meta.mailbox.PolledMailBox;
 import hamza.maharmeh.gameServer.game.meta.player.PlayerSession;
 import hamza.maharmeh.util.ThreadPool;
-import lombok.Setter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Future;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -21,8 +21,7 @@ public class MatchMakingManager implements AutoCloseable{
     private final GameManager gameManager;
     private final Map<String,PlayerSession> playerInfoMap = new HashMap<>();
     private final Map<String,String> playerGames = new HashMap<>();
-    @Setter
-    private Map<String,MatchMaking> matchMakingMap = new HashMap<>();
+    private final Map<String,MatchMaking> matchMakingMap = new ConcurrentHashMap<>();
     private final Logger logger = Logger.getAnonymousLogger();
     private final Future<?> cancelFuture;
 
@@ -30,6 +29,10 @@ public class MatchMakingManager implements AutoCloseable{
         this.mailBox = mailBox;
         this.gameManager = gameManager;
         cancelFuture = threadPool.execute(this::tick,  1000, 0);
+    }
+
+    public void register(String gameName, MatchMaking matchMaking) {
+        matchMakingMap.put(gameName, matchMaking);
     }
 
     public void close() {

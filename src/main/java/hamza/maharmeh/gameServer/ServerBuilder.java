@@ -1,6 +1,7 @@
 package hamza.maharmeh.gameServer;
 
 import hamza.maharmeh.gameServer.auth.Authenticator;
+import hamza.maharmeh.gameServer.game.GameRoom;
 import hamza.maharmeh.gameServer.game.meta.GameManager;
 import hamza.maharmeh.gameServer.game.meta.MatchMakingManager;
 import hamza.maharmeh.gameServer.game.meta.mailbox.StandardMailBox;
@@ -38,12 +39,28 @@ public class ServerBuilder {
         var polledMailBox = new StandardMailBox();
         var threadPool = new ThreadPool();
         var gameManager = new GameManager();
+        for(GameDefinition gameDefinition : games) {
+            gameManager.registerGame(gameDefinition.gameName(), () -> new GameRoom(
+                    gameDefinition::createGameHooks,
+                    new StandardMailBox(),
+                    gameManager::remove,
+                    50,
+                    threadPool
+            ));
+        }
+
+
         var onlinePlayers = new OnlinePlayers();
         var matchMakingManager = new MatchMakingManager(
                 polledMailBox,
                 gameManager,
                 threadPool
         );
+
+        for(GameDefinition gameDefinition : games) {
+            matchMakingManager.register(gameDefinition.gameName(), gameDefinition.createMatchMaking(matchMakingManager));
+        }
+
 
         var authHandler = new AuthenticationHandler(
                 authenticator,
