@@ -25,22 +25,22 @@ public class ServerBuilder {
         return  new ServerBuilder();
     }
 
-    ServerBuilder port(int port) {
+    public ServerBuilder port(int port) {
         this.port = port;
         return this;
     }
 
-    ServerBuilder authenticator(Authenticator authenticator) {
+    public ServerBuilder authenticator(Authenticator authenticator) {
         this.authenticator = authenticator;
         return this;
     }
 
-    ServerBuilder addGame(GameDefinition gameDefinition) {
+    public ServerBuilder addGame(GameDefinition gameDefinition) {
         games.add(gameDefinition);
         return this;
     }
 
-    Server build() {
+    public Server build() {
 
         var polledMailBox = new StandardMailBox();
         var threadPool = new ThreadPool();
