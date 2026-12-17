@@ -22,7 +22,7 @@ public class Server implements  AutoCloseable{
     @Getter
     private boolean isRunning = false;
 
-    public Server(AuthenticationHandler authenticationHandler,
+    protected Server(AuthenticationHandler authenticationHandler,
                   MessageToPlayerHandler messageToPlayerHandler,
                   int port,
                   List<AutoCloseable> resources) {

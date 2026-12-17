@@ -19,6 +19,12 @@ public class ServerBuilder {
     private Authenticator authenticator;
     private final List<GameDefinition> games = new ArrayList<>();
 
+    private ServerBuilder(){}
+
+    public static ServerBuilder builder() {
+        return  new ServerBuilder();
+    }
+
     ServerBuilder port(int port) {
         this.port = port;
         return this;
