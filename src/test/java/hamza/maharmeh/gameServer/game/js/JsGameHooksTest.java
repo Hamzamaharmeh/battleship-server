@@ -1,6 +1,6 @@
 package hamza.maharmeh.gameServer.game.js;
 
-import hamza.maharmeh.dto.messages.Message;
+import com.google.protobuf.Message;
 import hamza.maharmeh.gameServer.game.GameHooks;
 import hamza.maharmeh.gameServer.game.PlayerInfo;
 import hamza.maharmeh.gameServer.game.RoomHooks;

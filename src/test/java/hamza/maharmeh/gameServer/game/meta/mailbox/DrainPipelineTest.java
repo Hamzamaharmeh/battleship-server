@@ -1,6 +1,5 @@
 package hamza.maharmeh.gameServer.game.meta.mailbox;
 
-import hamza.maharmeh.dto.messages.ClientMessage;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
