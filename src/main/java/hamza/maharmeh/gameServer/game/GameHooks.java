@@ -1,12 +1,12 @@
 package hamza.maharmeh.gameServer.game;
 
-import hamza.maharmeh.dto.messages.GameMessage;
+import com.google.protobuf.ByteString;
 
 /**
  * Game hooks implemented by the game classes that will be called by the game room
  */
 public interface GameHooks {
-    void onMessage(Seat sender, GameMessage message);
+    void onMessage(Seat sender, ByteString message);
     void onRoomCreation();
     void onRoomShutdown();
 

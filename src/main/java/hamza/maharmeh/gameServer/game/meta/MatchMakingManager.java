@@ -1,7 +1,7 @@
 package hamza.maharmeh.gameServer.game.meta;
 
 
-import hamza.maharmeh.dto.messages.*;
+import hamza.maharmeh.messages.ClientEnvelope;
 import hamza.maharmeh.gameServer.game.GameRoom;
 import hamza.maharmeh.gameServer.game.PlayerInfo;
 import hamza.maharmeh.gameServer.game.meta.mailbox.PolledMailBox;
@@ -39,7 +39,7 @@ public class MatchMakingManager implements AutoCloseable{
         cancelFuture.cancel(true);
     }
 
-    public void submit(PlayerSession session, ClientMessage msg) {
+    public void submit(PlayerSession session, ClientEnvelope msg) {
         mailBox.submit(session, msg);
     }
     public void createGame(String gameType, List<PlayerInfo> info) {
@@ -64,26 +64,27 @@ public class MatchMakingManager implements AutoCloseable{
     private void tick() {
         try {
             mailBox.drain().consume((sess,msg) -> {
-                switch (msg) {
-                    case JoinMatchmakingMessage join ->  {
-                        if(playerInfoMap.containsKey(sess.id()) || sess.isInGame() || !matchMakingMap.containsKey(join.gameType())) {
-                            sess.receiveMessageFromGame(new NotOkMessage(msg));
+                switch (msg.getPayloadCase()) {
+                    case JOIN_MATCHMAKING ->  {
+                        String gameType = msg.getJoinMatchmaking().getGameType();
+                        if(playerInfoMap.containsKey(sess.id()) || sess.isInGame() || !matchMakingMap.containsKey(gameType)) {
+                            sess.writeNotOkMessage(msg, "");
                             break;
                         }
-                        sess.receiveMessageFromGame(new OkMessage(msg));
+                        sess.writeOkMessage(msg);
 
-                        addPlayer(sess.id(),sess, join.gameType());
-                        matchMakingMap.get(join.gameType()).submit(sess.playerInfo());
+                        addPlayer(sess.id(),sess, gameType);
+                        matchMakingMap.get(gameType).submit(sess.playerInfo());
                     }
-                    case CancelMatchmakingMessage _ ->{
+                    case CANCEL_MATCHMAKING ->{
                         if(cancel(sess)) {
                             //playerInfoMap.remove(sess.id());
-                            sess.receiveMessageFromGame(new OkMessage(msg));
+                            sess.writeOkMessage(msg);
                         }else {
-                            sess.receiveMessageFromGame(new NotOkMessage(msg));
+                            sess.writeNotOkMessage(msg, "");
                         }
                     }
-                    case DisconnectedMessage _ -> cancel(sess);
+                    case DISCONNECTED -> cancel(sess);
 
                     default -> throw new IllegalArgumentException();
                 }

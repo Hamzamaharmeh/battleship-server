@@ -1,6 +1,6 @@
 package hamza.maharmeh.gameServer.game.meta.player;
 
-import hamza.maharmeh.dto.messages.*;
+import hamza.maharmeh.messages.*;
 import hamza.maharmeh.gameServer.game.GameRoom;
 import hamza.maharmeh.gameServer.game.PlayerInfo;
 import hamza.maharmeh.gameServer.game.meta.GameRepository;
@@ -26,24 +26,36 @@ public class PlayerSession {
         this.gameRepository = gameRepository;
     }
 
-    public void receiveMessageFromClient(Message msg){
-        if(!(msg instanceof ClientMessage clientMessage)){
-            writeNotOkMessage(msg, "Not a client message");
-            return;
-        }
-        switch(clientMessage) {
-            case JoinMatchmakingMessage m -> matchMakingManager.submit(this, m);
-            case CancelMatchmakingMessage m -> matchMakingManager.submit(this, m);
-            case ReconnectedMessage m -> reconnect(m);
-            case DisconnectedMessage m -> disconnected(m);
-            case HeartBeatMessage _ -> channel.pipeline().writeAndFlush(new HeartBeatMessage());
-            case RoomMessage m -> forwardToRoom(m);
-            case GameMessage m -> forwardToRoom(m);
+    public void receiveMessageFromClient(ClientEnvelope msg){
+        switch(msg.getPayloadCase()) {
+            case JOIN_MATCHMAKING, CANCEL_MATCHMAKING -> matchMakingManager.submit(this, msg);
+            case RECONNECTED -> reconnect(msg);
+            case DISCONNECTED -> disconnected(msg);
+            case HEART_BEAT -> receiveMessageFromGame(ServerEnvelope.newBuilder()
+                    .setHeartBeat(HeartBeat.getDefaultInstance())
+                    .build());
+            case QUIT, JOIN_GAME, GAME -> forwardToRoom(msg);
+            case PAYLOAD_NOT_SET -> writeNotOkMessage(msg, "Empty message");
+            case null -> throw new NullPointerException();
         }
     }
 
-    public void receiveMessageFromGame(Message msg) {
+    public void receiveMessageFromGame(ServerEnvelope msg) {
         channel.pipeline().writeAndFlush(msg);
+    }
+
+    public void writeOkMessage(ClientEnvelope prevMessage) {
+        receiveMessageFromGame(ServerEnvelope.newBuilder()
+                .setOk(Ok.newBuilder().setPreviousType(prevMessage.getPayloadCase().getNumber()))
+                .build());
+    }
+
+    public void writeNotOkMessage(ClientEnvelope prevMessage, String reason) {
+        receiveMessageFromGame(ServerEnvelope.newBuilder()
+                .setNotOk(NotOk.newBuilder()
+                        .setPreviousType(prevMessage.getPayloadCase().getNumber())
+                        .setInfo(reason))
+                .build());
     }
 
     public boolean isInGame() {
@@ -54,7 +66,9 @@ public class PlayerSession {
      */
     public void joinRoom(GameRoom room) {
         enterRoom(room.getId());
-        room.getInputBox().submit(this,new JoinGameMessage());
+        room.getInputBox().submit(this, ClientEnvelope.newBuilder()
+                .setJoinGame(JoinGame.getDefaultInstance())
+                .build());
     }
     public void enterRoom(long roomId) {
         gameRepository.assignPlayer(player.id(), roomId);
@@ -63,18 +77,18 @@ public class PlayerSession {
         gameRepository.unassignPlayer(player.id(), roomId);
     }
 
-    private void forwardToRoom(ClientMessage msg) {
+    private void forwardToRoom(ClientEnvelope msg) {
         gameRepository.findRoom(player.id()).ifPresentOrElse(
                 r -> r.getInputBox().submit(this,msg),
                 () -> writeNotOkMessage(msg, "Not in a game")
         );
     }
-    private void reconnect(ReconnectedMessage msg) {
+    private void reconnect(ClientEnvelope msg) {
         gameRepository.findRoom(player.id()).ifPresentOrElse(
                 r ->  r.getInputBox().submit(this,msg), ()-> writeNotOkMessage(msg, "No game to connect to")
         );
     }
-    private void disconnected(DisconnectedMessage msg) {
+    private void disconnected(ClientEnvelope msg) {
         matchMakingManager.submit(this, msg);
         gameRepository.findRoom(player.id()).ifPresent(r -> r.getInputBox().submit(this,msg));
     }
@@ -84,9 +98,5 @@ public class PlayerSession {
     }
     public PlayerInfo playerInfo() {
         return player;
-    }
-
-    private void writeNotOkMessage(Message prevMessage,String reason) {
-        channel.pipeline().writeAndFlush(new NotOkMessage(prevMessage,reason));
     }
 }

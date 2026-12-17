@@ -40,7 +40,7 @@ public class WebSocketServerInitilizer extends ChannelInitializer<Channel> {
                 new HttpRequestHandler(),
                 new WebSocketServerProtocolHandler("/websocket"),
                 new IdleStateHandler(15,0,0),
-                new TextFrameHandler(),
+                new ByteToMessageHandler(),
                 new InMessageLogger(),
                 messageToPlayerHandler,
                 new ExceptionHandler(),

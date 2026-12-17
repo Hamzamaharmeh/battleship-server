@@ -1,20 +1,18 @@
 package hamza.maharmeh.gameServer.handlers.outbound;
 
-import hamza.maharmeh.dto.messages.Message;
+import hamza.maharmeh.messages.ServerEnvelope;
+import io.netty.buffer.Unpooled;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelOutboundHandlerAdapter;
 import io.netty.channel.ChannelPromise;
-import io.netty.handler.codec.http.websocketx.TextWebSocketFrame;
-import tools.jackson.databind.ObjectMapper;
+import io.netty.handler.codec.http.websocketx.BinaryWebSocketFrame;
 
 public class MessageToFrame extends ChannelOutboundHandlerAdapter {
 
-    private ObjectMapper mapper = new ObjectMapper();
     @Override
     public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise) throws Exception {
-        if((msg instanceof Message)){
-            String text = mapper.writeValueAsString(msg);
-            msg = new TextWebSocketFrame(text);
+        if(msg instanceof ServerEnvelope envelope){
+            msg = new BinaryWebSocketFrame(Unpooled.wrappedBuffer(envelope.toByteArray()));
         }
         ctx.write(msg, promise);
     }

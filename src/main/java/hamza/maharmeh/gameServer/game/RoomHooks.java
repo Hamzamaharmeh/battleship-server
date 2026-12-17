@@ -1,6 +1,6 @@
 package hamza.maharmeh.gameServer.game;
 
-import hamza.maharmeh.dto.messages.Message;
+import com.google.protobuf.Message;
 
 import java.time.Duration;
 import java.util.function.Consumer;

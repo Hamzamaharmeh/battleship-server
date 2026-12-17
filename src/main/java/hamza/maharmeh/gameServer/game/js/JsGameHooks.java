@@ -1,6 +1,6 @@
 package hamza.maharmeh.gameServer.game.js;
 
-import hamza.maharmeh.dto.messages.GameMessage;
+import com.google.protobuf.ByteString;
 import hamza.maharmeh.gameServer.game.GameHooks;
 import hamza.maharmeh.gameServer.game.PlayerInfo;
 import hamza.maharmeh.gameServer.game.RoomHooks;
@@ -51,7 +51,7 @@ public class JsGameHooks implements GameHooks {
     }
 
     @Override
-    public void onMessage(Seat sender, GameMessage message) {
+    public void onMessage(Seat sender, ByteString message) {
         throw new UnsupportedOperationException("JS games can't receive messages yet");
     }
 

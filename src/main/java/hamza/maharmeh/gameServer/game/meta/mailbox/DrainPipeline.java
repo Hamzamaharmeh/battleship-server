@@ -1,6 +1,6 @@
 package hamza.maharmeh.gameServer.game.meta.mailbox;
 
-import hamza.maharmeh.dto.messages.ClientMessage;
+import hamza.maharmeh.messages.ClientEnvelope;
 import hamza.maharmeh.gameServer.game.meta.player.PlayerSession;
 
 import java.util.Iterator;
@@ -11,8 +11,8 @@ public class DrainPipeline {
     private int limit = Integer.MAX_VALUE;
     private ConditionalPipeline keepCondition = new ConditionalPipeline(this, (p, m) -> true);
     private ConditionalPipeline dropCondition = new ConditionalPipeline(this, (p, m) -> true);
-    private BiPredicate<PlayerSession,ClientMessage> drainUntilInclusive =  (p, m) -> false;
-    private BiPredicate<PlayerSession,ClientMessage> drainUntil = (p, m) -> false;
+    private BiPredicate<PlayerSession,ClientEnvelope> drainUntilInclusive =  (p, m) -> false;
+    private BiPredicate<PlayerSession,ClientEnvelope> drainUntil = (p, m) -> false;
     Iterable<StandardMailBox.Envelope> iterable;
 
     public DrainPipeline(Iterable<StandardMailBox.Envelope> it) {
@@ -28,26 +28,26 @@ public class DrainPipeline {
      * @param predicate decides whether to drain or keep it in the mailbox
      * @return
      */
-    public ConditionalPipeline drainIfOrKeep(BiPredicate<PlayerSession,ClientMessage> predicate) {
+    public ConditionalPipeline drainIfOrKeep(BiPredicate<PlayerSession,ClientEnvelope> predicate) {
         this.keepCondition = new ConditionalPipeline(this, predicate);
         return keepCondition;
     }
 
-    public ConditionalPipeline drainIfOrDrop(BiPredicate<PlayerSession,ClientMessage> predicate) {
+    public ConditionalPipeline drainIfOrDrop(BiPredicate<PlayerSession,ClientEnvelope> predicate) {
         this.dropCondition = new ConditionalPipeline(this, predicate);
         return dropCondition;
     }
-    public DrainPipeline untilInclusive(BiPredicate<PlayerSession,ClientMessage> predicate) {
+    public DrainPipeline untilInclusive(BiPredicate<PlayerSession,ClientEnvelope> predicate) {
         this.drainUntilInclusive = predicate;
         return this;
     }
 
-    public DrainPipeline until(BiPredicate<PlayerSession,ClientMessage> predicate) {
+    public DrainPipeline until(BiPredicate<PlayerSession,ClientEnvelope> predicate) {
         this.drainUntil = predicate;
         return this;
     }
 
-    public void consume(BiConsumer<PlayerSession, ClientMessage> consumer){
+    public void consume(BiConsumer<PlayerSession, ClientEnvelope> consumer){
         int count = 0;
         Iterator<MailBox.Envelope> iterator = iterable.iterator();
         while(iterator.hasNext() && count < limit){

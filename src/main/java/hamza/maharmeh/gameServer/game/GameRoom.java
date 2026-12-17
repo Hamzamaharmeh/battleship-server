@@ -1,6 +1,9 @@
 package hamza.maharmeh.gameServer.game;
 
-import hamza.maharmeh.dto.messages.*;
+import com.google.protobuf.Message;
+import hamza.maharmeh.messages.ClientEnvelope;
+import hamza.maharmeh.messages.GameMessage;
+import hamza.maharmeh.messages.ServerEnvelope;
 import hamza.maharmeh.gameServer.game.meta.mailbox.MailBox;
 import hamza.maharmeh.gameServer.game.meta.mailbox.PolledMailBox;
 import hamza.maharmeh.gameServer.game.meta.player.PlayerSession;
@@ -59,13 +62,20 @@ public class GameRoom implements RoomHooks {
 
     public void send(Seat seat, Message message) {
         if(!seatPlayers.containsKey(seat)) return;
-        seatPlayers.get(seat).receiveMessageFromGame(message);
+        seatPlayers.get(seat).receiveMessageFromGame(toEnvelope(message));
     }
 
     public void broadcast(Message message) {
+        ServerEnvelope envelope = toEnvelope(message);
         for(PlayerSession session : playerSeats.keySet()) {
-            session.receiveMessageFromGame(message);
+            session.receiveMessageFromGame(envelope);
         }
+    }
+
+    private ServerEnvelope toEnvelope(Message message) {
+        return ServerEnvelope.newBuilder()
+                .setGame(GameMessage.newBuilder().setPayload(message.toByteString()))
+                .build();
     }
 
     public void kick(Seat seat) {
@@ -123,12 +133,13 @@ public class GameRoom implements RoomHooks {
             if(closed) return;
             taskQueue.runUntil(Instant.now());
             inputBox.drain()
-                    .drainIfOrDrop((_, msg) -> msg instanceof JoinGameMessage || msg instanceof ReconnectedMessage)
+                    .drainIfOrDrop((_, msg) -> msg.hasJoinGame() || msg.hasReconnected())
                         .or((session,_) -> playerSeats.containsKey(session))
                         .and((_,msg) ->
-                                switch(msg) {
-                                    case GameMessage _ -> started;
-                                    case SessionMessage _, RoomMessage _ -> true;
+                                switch(msg.getPayloadCase()) {
+                                    case GAME -> started;
+                                    case JOIN_MATCHMAKING, CANCEL_MATCHMAKING, HEART_BEAT, QUIT,
+                                         DISCONNECTED, RECONNECTED, JOIN_GAME, PAYLOAD_NOT_SET -> true;
                                 }
                         )
                     .limit(10)
@@ -145,35 +156,35 @@ public class GameRoom implements RoomHooks {
         return inputBox;
     }
 
-    private void safeHandler(PlayerSession session, ClientMessage message) {
+    private void safeHandler(PlayerSession session, ClientEnvelope message) {
         try {
             messageHandler(session,message);
         }catch (RuntimeException e) {
             logger.log(Level.SEVERE, "Room " + id + " failed to handle " + message, e);
-            session.receiveMessageFromGame(new NotOkMessage(message, "Server error"));
+            session.writeNotOkMessage(message, "Server error");
         }
     }
 
-    private void messageHandler(PlayerSession session, ClientMessage message) {
-        switch (message) {
-            case RoomMessage m ->
-                roomMessageHandler(session,m);
-            case GameMessage m ->
-                gameHooks.onMessage(playerSeats.get(session), m);
-            case SessionMessage _ ->
+    private void messageHandler(PlayerSession session, ClientEnvelope message) {
+        switch (message.getPayloadCase()) {
+            case QUIT, DISCONNECTED, RECONNECTED, JOIN_GAME ->
+                roomMessageHandler(session,message);
+            case GAME ->
+                gameHooks.onMessage(playerSeats.get(session), message.getGame().getPayload());
+            case JOIN_MATCHMAKING, CANCEL_MATCHMAKING, HEART_BEAT, PAYLOAD_NOT_SET ->
                 throw new IllegalArgumentException("Session messages are not allowed in game room");
-
+            case null -> throw new NullPointerException();
         }
     }
 
-    private void roomMessageHandler(PlayerSession session,RoomMessage msg){
-        switch(msg) {
-            case DisconnectedMessage _ ->
+    private void roomMessageHandler(PlayerSession session,ClientEnvelope msg){
+        switch(msg.getPayloadCase()) {
+            case DISCONNECTED ->
                 gameHooks.onDisconnect(playerSeats.get(session));
                 //game.disconnectTime().ifPresentOrElse(t -> scheduleDisconnect(playerSeats.get(session),t),
                         //() -> playerLeft(playerSeats.get(session)));
 
-            case ReconnectedMessage _ -> {
+            case RECONNECTED -> {
                 PlayerSession oldSession = null;
                 Seat oldSeat = null;
                 for(PlayerSession sess : playerSeats.keySet()){
@@ -183,44 +194,47 @@ public class GameRoom implements RoomHooks {
                     }
                 }
                 if(oldSession == session) {
-                    session.receiveMessageFromGame(new NotOkMessage(msg, "Already connected"));
+                    session.writeNotOkMessage(msg, "Already connected");
                     break;
                 }
                 if(oldSeat == null) {
-                    session.receiveMessageFromGame(new NotOkMessage(msg,"Could not reconnect to game"));
+                    session.writeNotOkMessage(msg,"Could not reconnect to game");
                     break;
                 }
 
                 boolean res = gameHooks.canReconnect(playerSeats.get(oldSession));
                 if(!res) {
-                    session.receiveMessageFromGame(new NotOkMessage(msg,"Could not reconnect to game"));
+                    session.writeNotOkMessage(msg,"Could not reconnect to game");
                 }else {
 
                     // this is doing a lot of shit that you need to know without being very explicet
 
                     // 15-Dec-2026 I don't know what the message above means I will check it later
 
-                    session.receiveMessageFromGame(new OkMessage(msg));
+                    session.writeOkMessage(msg);
                     detach(oldSeat);
                     attach(session,oldSeat);
                     gameHooks.onReconnect(oldSeat);
                 }
             }
-            case JoinGameMessage m -> {
+            case JOIN_GAME -> {
                 if(gameHooks.canJoin(session.playerInfo())) {
                     Seat seat = new Seat(seatIndex++);
                     attach(session,seat);
                     gameHooks.onJoin(seat,session.playerInfo());
                 }else {
                     session.leaveRoom(this.id);
-                    session.receiveMessageFromGame(new NotOkMessage(m,"Join request rejected"));
+                    session.writeNotOkMessage(msg,"Join request rejected");
                 }
             }
-            case QuitMessage _ -> {
+            case QUIT -> {
                 var seat = playerSeats.get(session);
                 gameHooks.onQuit(seat);
                 detach(seat);
             }
+            case JOIN_MATCHMAKING, CANCEL_MATCHMAKING, HEART_BEAT, GAME, PAYLOAD_NOT_SET ->
+                throw new IllegalArgumentException("Not a room message");
+            case null -> throw new NullPointerException();
         }
     }
     private void attach(PlayerSession session, Seat seat) {

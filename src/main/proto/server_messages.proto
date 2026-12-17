@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+package gameserver;
+
+option java_package = "hamza.maharmeh.messages";
+
+option java_multiple_files = true;
+
+
+message ClientEnvelope {
+  oneof payload {
+    JoinMatchmaking join_matchmaking = 1;
+    CancelMatchmaking cancel_matchmaking = 2;
+    Quit quit = 3;
+    HeartBeat heart_beat = 4;
+    GameMessage game = 5;
+
+    Disconnected disconnected = 20;
+    Reconnected reconnected = 21;
+    JoinGame join_game = 22;
+  }
+}
+
+message ServerEnvelope {
+  oneof payload {
+    Ok ok = 1;
+    NotOk not_ok = 2;
+    HeartBeat heart_beat = 3;
+    GameMessage game = 4;
+  }
+}
+
+message JoinMatchmaking {
+  string game_type = 1;
+}
+
+message CancelMatchmaking {}
+
+message Quit {}
+
+message HeartBeat {}
+
+message GameMessage {
+  bytes payload = 1;
+}
+
+message Disconnected {}
+
+message Reconnected {}
+
+message JoinGame {}
+
+message Ok {
+  uint32 previous_type = 1;
+  string info = 2;
+}
+
+message NotOk {
+  uint32 previous_type = 1;
+  string info = 2;
+}
