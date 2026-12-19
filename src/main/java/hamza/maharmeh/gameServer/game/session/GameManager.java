@@ -1,6 +1,6 @@
-package hamza.maharmeh.gameServer.game.meta;
+package hamza.maharmeh.gameServer.game.session;
 
-import hamza.maharmeh.gameServer.game.GameRoom;
+import hamza.maharmeh.gameServer.game.room.GameRoom;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;

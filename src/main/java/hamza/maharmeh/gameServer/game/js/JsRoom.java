@@ -1,7 +1,7 @@
 package hamza.maharmeh.gameServer.game.js;
 
-import hamza.maharmeh.gameServer.game.RoomHooks;
-import hamza.maharmeh.gameServer.game.Seat;
+import hamza.maharmeh.gameServer.game.api.RoomHooks;
+import hamza.maharmeh.gameServer.game.api.Seat;
 import org.graalvm.polyglot.HostAccess;
 import org.graalvm.polyglot.Value;
 

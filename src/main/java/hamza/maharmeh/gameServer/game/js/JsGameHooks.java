@@ -1,10 +1,10 @@
 package hamza.maharmeh.gameServer.game.js;
 
 import com.google.protobuf.ByteString;
-import hamza.maharmeh.gameServer.game.GameHooks;
-import hamza.maharmeh.gameServer.game.PlayerInfo;
-import hamza.maharmeh.gameServer.game.RoomHooks;
-import hamza.maharmeh.gameServer.game.Seat;
+import hamza.maharmeh.gameServer.game.api.GameHooks;
+import hamza.maharmeh.gameServer.game.api.PlayerInfo;
+import hamza.maharmeh.gameServer.game.api.RoomHooks;
+import hamza.maharmeh.gameServer.game.api.Seat;
 import org.graalvm.polyglot.Context;
 import org.graalvm.polyglot.Engine;
 import org.graalvm.polyglot.HostAccess;

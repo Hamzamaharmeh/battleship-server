@@ -1,6 +1,6 @@
 package hamza.maharmeh.gameServer.game.commons;
 
-import hamza.maharmeh.gameServer.game.RoomHooks;
+import hamza.maharmeh.gameServer.game.api.RoomHooks;
 
 import java.time.Duration;
 import java.util.function.Consumer;

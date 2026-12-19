@@ -1,4 +1,4 @@
-package hamza.maharmeh.gameServer.game;
+package hamza.maharmeh.gameServer.game.api;
 
 /**
  * What the server tells games about a player. Read-only.

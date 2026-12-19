@@ -1,10 +1,10 @@
-package hamza.maharmeh.gameServer.game.meta.player;
+package hamza.maharmeh.gameServer.game.session;
 
 import hamza.maharmeh.messages.*;
-import hamza.maharmeh.gameServer.game.GameRoom;
-import hamza.maharmeh.gameServer.game.PlayerInfo;
-import hamza.maharmeh.gameServer.game.meta.GameRepository;
-import hamza.maharmeh.gameServer.game.meta.MatchMakingManager;
+import hamza.maharmeh.gameServer.game.room.GameRoom;
+import hamza.maharmeh.gameServer.game.api.PlayerInfo;
+import hamza.maharmeh.gameServer.game.session.GameRepository;
+import hamza.maharmeh.gameServer.game.matchmaking.MatchMakingManager;
 import io.netty.channel.Channel;
 
 

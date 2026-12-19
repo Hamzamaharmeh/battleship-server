@@ -1,7 +1,7 @@
 package hamza.maharmeh.gameServer.game.commons;
 
-import hamza.maharmeh.gameServer.game.RoomHooks;
-import hamza.maharmeh.gameServer.game.Seat;
+import hamza.maharmeh.gameServer.game.api.RoomHooks;
+import hamza.maharmeh.gameServer.game.api.Seat;
 
 import java.time.Duration;
 import java.util.HashMap;

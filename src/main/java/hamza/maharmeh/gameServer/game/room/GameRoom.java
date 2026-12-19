@@ -1,12 +1,15 @@
-package hamza.maharmeh.gameServer.game;
+package hamza.maharmeh.gameServer.game.room;
 
 import com.google.protobuf.Message;
 import hamza.maharmeh.messages.ClientEnvelope;
 import hamza.maharmeh.messages.GameMessage;
 import hamza.maharmeh.messages.ServerEnvelope;
-import hamza.maharmeh.gameServer.game.meta.mailbox.MailBox;
-import hamza.maharmeh.gameServer.game.meta.mailbox.PolledMailBox;
-import hamza.maharmeh.gameServer.game.meta.player.PlayerSession;
+import hamza.maharmeh.gameServer.game.api.GameHooks;
+import hamza.maharmeh.gameServer.game.api.RoomHooks;
+import hamza.maharmeh.gameServer.game.api.Seat;
+import hamza.maharmeh.gameServer.game.room.mailbox.MailBox;
+import hamza.maharmeh.gameServer.game.room.mailbox.PolledMailBox;
+import hamza.maharmeh.gameServer.game.session.PlayerSession;
 import hamza.maharmeh.util.ThreadPool;
 import lombok.Getter;
 

@@ -1,4 +1,4 @@
-package hamza.maharmeh.gameServer.game.meta.mailbox;
+package hamza.maharmeh.gameServer.game.room.mailbox;
 
 public interface PolledMailBox extends MailBox {
     DrainPipeline drain();

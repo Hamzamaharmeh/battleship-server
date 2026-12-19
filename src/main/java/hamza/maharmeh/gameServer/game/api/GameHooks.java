@@ -1,4 +1,4 @@
-package hamza.maharmeh.gameServer.game;
+package hamza.maharmeh.gameServer.game.api;
 
 import com.google.protobuf.ByteString;
 

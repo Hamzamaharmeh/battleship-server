@@ -1,6 +1,6 @@
 package hamza.maharmeh.gameServer.game.commons;
 
-import hamza.maharmeh.gameServer.game.Seat;
+import hamza.maharmeh.gameServer.game.api.Seat;
 
 import java.util.ArrayDeque;
 import java.util.Collection;

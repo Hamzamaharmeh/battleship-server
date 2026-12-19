@@ -1,11 +1,12 @@
-package hamza.maharmeh.gameServer.game.meta;
+package hamza.maharmeh.gameServer.game.matchmaking;
 
 
 import hamza.maharmeh.messages.ClientEnvelope;
-import hamza.maharmeh.gameServer.game.GameRoom;
-import hamza.maharmeh.gameServer.game.PlayerInfo;
-import hamza.maharmeh.gameServer.game.meta.mailbox.PolledMailBox;
-import hamza.maharmeh.gameServer.game.meta.player.PlayerSession;
+import hamza.maharmeh.gameServer.game.room.GameRoom;
+import hamza.maharmeh.gameServer.game.api.PlayerInfo;
+import hamza.maharmeh.gameServer.game.room.mailbox.PolledMailBox;
+import hamza.maharmeh.gameServer.game.session.PlayerSession;
+import hamza.maharmeh.gameServer.game.session.GameManager;
 import hamza.maharmeh.util.ThreadPool;
 import java.util.HashMap;
 import java.util.List;

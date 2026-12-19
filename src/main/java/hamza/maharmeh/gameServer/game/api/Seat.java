@@ -1,4 +1,4 @@
-package hamza.maharmeh.gameServer.game;
+package hamza.maharmeh.gameServer.game.api;
 
 public record Seat(int index) {
     public Seat {

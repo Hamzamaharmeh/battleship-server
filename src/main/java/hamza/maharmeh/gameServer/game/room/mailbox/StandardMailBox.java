@@ -1,7 +1,7 @@
-package hamza.maharmeh.gameServer.game.meta.mailbox;
+package hamza.maharmeh.gameServer.game.room.mailbox;
 
 import hamza.maharmeh.messages.ClientEnvelope;
-import hamza.maharmeh.gameServer.game.meta.player.PlayerSession;
+import hamza.maharmeh.gameServer.game.session.PlayerSession;
 
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;

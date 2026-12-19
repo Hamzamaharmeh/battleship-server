@@ -1,3 +1,3 @@
 /**
- * Commonly used component for games, built on {@link hamza.maharmeh.gameServer.game.RoomHooks}.
+ * Commonly used component for games, built on {@link hamza.maharmeh.gameServer.game.api.RoomHooks}.
  */

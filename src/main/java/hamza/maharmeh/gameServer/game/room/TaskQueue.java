@@ -1,4 +1,4 @@
-package hamza.maharmeh.gameServer.game;
+package hamza.maharmeh.gameServer.game.room;
 
 import java.time.Duration;
 import java.time.Instant;

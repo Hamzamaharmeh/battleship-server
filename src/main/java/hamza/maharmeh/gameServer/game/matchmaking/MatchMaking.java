@@ -1,6 +1,6 @@
-package hamza.maharmeh.gameServer.game.meta;
+package hamza.maharmeh.gameServer.game.matchmaking;
 
-import hamza.maharmeh.gameServer.game.PlayerInfo;
+import hamza.maharmeh.gameServer.game.api.PlayerInfo;
 
 import java.util.Set;
 
