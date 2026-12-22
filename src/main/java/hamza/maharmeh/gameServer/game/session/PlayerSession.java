@@ -65,6 +65,9 @@ public class PlayerSession {
      * Assigns the player to the room and sends the join. The room removes the assignment if it rejects them.
      */
     public void joinRoom(GameRoom room) {
+        // TODO: pre-assignment writes GameManager.playerRooms directly, bypassing room events.
+        //  It exists so matchmaking's isInGame() can't accept a second request before the room handles JOIN_GAME.
+        //  The rejected join in GameRoom undoes it with leaveRoom, also bypassing events.
         enterRoom(room.getId());
         room.getInputBox().submit(this, ClientEnvelope.newBuilder()
                 .setJoinGame(JoinGame.getDefaultInstance())

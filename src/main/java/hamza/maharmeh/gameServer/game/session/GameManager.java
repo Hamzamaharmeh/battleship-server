@@ -1,12 +1,14 @@
 package hamza.maharmeh.gameServer.game.session;
 
 import hamza.maharmeh.gameServer.game.room.GameRoom;
+import hamza.maharmeh.gameServer.game.room.events.AttachListener;
+import hamza.maharmeh.gameServer.game.room.events.DetachListener;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
-public class GameManager implements GameRepository{
+public class GameManager implements GameRepository, AttachListener, DetachListener {
 
     private final Map<Long, GameRoom> games = new ConcurrentHashMap<>();
     private final Map<String,Long> playerRooms = new ConcurrentHashMap<>(); // playerId -> roomId
@@ -21,6 +23,16 @@ public class GameManager implements GameRepository{
     }
     public Optional<GameRoom> findRoom(String playerId) {
         return Optional.ofNullable(playerRooms.get(playerId)).flatMap(this::find);
+    }
+
+    @Override
+    public void onAttach(String playerId, long roomId) {
+        assignPlayer(playerId, roomId);
+    }
+
+    @Override
+    public void onDetach(String playerId, long roomId) {
+        unassignPlayer(playerId, roomId);
     }
 
     public void assignPlayer(String playerId, long roomId) {

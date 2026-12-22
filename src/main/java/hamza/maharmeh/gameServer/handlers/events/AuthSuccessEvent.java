@@ -1,6 +1,6 @@
 package hamza.maharmeh.gameServer.handlers.events;
 
-import hamza.maharmeh.gameServer.game.PlayerInfo;
+import hamza.maharmeh.gameServer.game.api.PlayerInfo;
 import lombok.Getter;
 
 public class AuthSuccessEvent {

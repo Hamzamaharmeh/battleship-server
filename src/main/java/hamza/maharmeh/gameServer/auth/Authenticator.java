@@ -1,6 +1,6 @@
 package hamza.maharmeh.gameServer.auth;
 
-import hamza.maharmeh.gameServer.game.PlayerInfo;
+import hamza.maharmeh.gameServer.game.api.PlayerInfo;
 import io.netty.handler.codec.http.FullHttpRequest;
 
 import java.util.Optional;

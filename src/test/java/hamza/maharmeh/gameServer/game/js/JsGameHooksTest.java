@@ -1,11 +1,11 @@
 package hamza.maharmeh.gameServer.game.js;
 
 import com.google.protobuf.Message;
-import hamza.maharmeh.gameServer.game.GameHooks;
-import hamza.maharmeh.gameServer.game.PlayerInfo;
-import hamza.maharmeh.gameServer.game.RoomHooks;
-import hamza.maharmeh.gameServer.game.Seat;
-import hamza.maharmeh.gameServer.game.TaskQueue;
+import hamza.maharmeh.gameServer.game.api.GameHooks;
+import hamza.maharmeh.gameServer.game.api.PlayerInfo;
+import hamza.maharmeh.gameServer.game.api.RoomHooks;
+import hamza.maharmeh.gameServer.game.api.Seat;
+import hamza.maharmeh.gameServer.game.room.TaskQueue;
 import org.graalvm.polyglot.Source;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;

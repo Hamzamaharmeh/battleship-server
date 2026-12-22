@@ -1,9 +1,9 @@
 package hamza.maharmeh.gameServer;
 
-import hamza.maharmeh.gameServer.game.GameHooks;
-import hamza.maharmeh.gameServer.game.RoomHooks;
-import hamza.maharmeh.gameServer.game.meta.MatchMaking;
-import hamza.maharmeh.gameServer.game.meta.MatchMakingManager;
+import hamza.maharmeh.gameServer.game.api.GameHooks;
+import hamza.maharmeh.gameServer.game.api.RoomHooks;
+import hamza.maharmeh.gameServer.game.matchmaking.MatchMaking;
+import hamza.maharmeh.gameServer.game.matchmaking.MatchMakingManager;
 
 public interface GameDefinition {
     String gameName();

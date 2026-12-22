@@ -7,6 +7,7 @@ import hamza.maharmeh.messages.ServerEnvelope;
 import hamza.maharmeh.gameServer.game.api.GameHooks;
 import hamza.maharmeh.gameServer.game.api.RoomHooks;
 import hamza.maharmeh.gameServer.game.api.Seat;
+import hamza.maharmeh.gameServer.game.room.events.GameEvents;
 import hamza.maharmeh.gameServer.game.room.mailbox.MailBox;
 import hamza.maharmeh.gameServer.game.room.mailbox.PolledMailBox;
 import hamza.maharmeh.gameServer.game.session.PlayerSession;
@@ -29,6 +30,7 @@ import java.util.logging.Logger;
 public class GameRoom implements RoomHooks {
 
     private static final AtomicLong idGenerator = new AtomicLong();
+    private static final GameEvents gameEvents = GameEvents.getInstance();
 
     private final ThreadPool threadPool;
     private final ScheduledFuture<?> future;
@@ -124,7 +126,7 @@ public class GameRoom implements RoomHooks {
         }catch(Exception e) {
             logger.log(Level.SEVERE, "Exception in room " + id + " while closing", e);
         }
-        playerSeats.keySet().forEach(m -> m.leaveRoom(id));
+        List.copyOf(seatPlayers.keySet()).forEach(this::detach);
         future.cancel(true);
         onClose.accept(id);
     }
@@ -190,12 +192,14 @@ public class GameRoom implements RoomHooks {
             case RECONNECTED -> {
                 PlayerSession oldSession = null;
                 Seat oldSeat = null;
+
                 for(PlayerSession sess : playerSeats.keySet()){
                     if(sess.id().equals(session.id())) {
                         oldSession = sess;
                         oldSeat =  playerSeats.get(sess);
                     }
                 }
+
                 if(oldSession == session) {
                     session.writeNotOkMessage(msg, "Already connected");
                     break;
@@ -213,10 +217,13 @@ public class GameRoom implements RoomHooks {
                     // this is doing a lot of shit that you need to know without being very explicet
 
                     // 15-Dec-2026 I don't know what the message above means I will check it later
+                    // 22-Dec-2026 probably this shit
+                    //detach(oldSeat);
+                    //attach(session,oldSeat);
+                    //  it was used to switch the keys in the map
 
                     session.writeOkMessage(msg);
-                    detach(oldSeat);
-                    attach(session,oldSeat);
+                    switchSeat(oldSeat, oldSession, session);
                     gameHooks.onReconnect(oldSeat);
                 }
             }
@@ -245,7 +252,12 @@ public class GameRoom implements RoomHooks {
         seatPlayers.put(seat,session);
 
 
-        session.enterRoom(this.id);
+        GameEvents.getInstance().emitAttachEvent(session.id(), this.id);
+    }
+    private void switchSeat(Seat seat, PlayerSession oldSession, PlayerSession newSession) {
+        playerSeats.remove(oldSession);
+        playerSeats.put(newSession, seat);
+        seatPlayers.put(seat, newSession);
     }
     private void detach(Seat seat) {
         if(!seatPlayers.containsKey(seat)) return;
@@ -253,6 +265,6 @@ public class GameRoom implements RoomHooks {
         seatPlayers.remove(seat);
         playerSeats.remove(sess);
 
-        sess.leaveRoom(this.id);
+        GameEvents.getInstance().emitDetachEvent(sess.id(), this.id);
     }
 }

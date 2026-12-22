@@ -1,6 +1,6 @@
 package hamza.maharmeh.util;
 
-import hamza.maharmeh.gameServer.game.GameRoom;
+import hamza.maharmeh.gameServer.game.room.GameRoom;
 
 import java.util.concurrent.*;
 

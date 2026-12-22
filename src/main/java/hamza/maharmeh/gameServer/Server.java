@@ -2,6 +2,7 @@ package hamza.maharmeh.gameServer;
 
 import hamza.maharmeh.gameServer.handlers.inbound.AuthenticationHandler;
 import hamza.maharmeh.gameServer.handlers.inbound.MessageToPlayerHandler;
+import hamza.maharmeh.messages.ReconnectToken;
 import io.netty.bootstrap.ServerBootstrap;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelFuture;
@@ -23,9 +24,9 @@ public class Server implements  AutoCloseable{
     private boolean isRunning = false;
 
     protected Server(AuthenticationHandler authenticationHandler,
-                  MessageToPlayerHandler messageToPlayerHandler,
-                  int port,
-                  List<AutoCloseable> resources) {
+                     MessageToPlayerHandler messageToPlayerHandler,
+                     int port,
+                     List<AutoCloseable> resources) {
         this.webSocketServerInitilizer = new WebSocketServerInitilizer(authenticationHandler,messageToPlayerHandler);
         this.port = port;
         this.resources = resources;

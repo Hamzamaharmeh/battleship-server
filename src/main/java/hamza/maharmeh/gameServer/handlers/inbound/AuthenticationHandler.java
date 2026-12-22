@@ -1,12 +1,15 @@
 package hamza.maharmeh.gameServer.handlers.inbound;
 
 import hamza.maharmeh.gameServer.auth.Authenticator;
-import hamza.maharmeh.gameServer.game.PlayerInfo;
-import hamza.maharmeh.gameServer.game.meta.GameManager;
-import hamza.maharmeh.gameServer.game.meta.MatchMakingManager;
-import hamza.maharmeh.gameServer.game.meta.player.PlayerSession;
+import hamza.maharmeh.gameServer.game.api.PlayerInfo;
+import hamza.maharmeh.gameServer.game.session.GameManager;
+import hamza.maharmeh.gameServer.game.matchmaking.MatchMakingManager;
+import hamza.maharmeh.gameServer.game.session.PlayerSession;
 import hamza.maharmeh.gameServer.ChannelAttributes;
 import hamza.maharmeh.gameServer.handlers.OnlinePlayers;
+import hamza.maharmeh.messages.ReconnectToken;
+import hamza.maharmeh.messages.ServerEnvelope;
+import hamza.maharmeh.util.ReconnectTokens;
 import hamza.maharmeh.util.ThreadPool;
 import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.ChannelHandler;
@@ -19,6 +22,7 @@ import io.netty.handler.codec.http.HttpVersion;
 import io.netty.handler.codec.http.QueryStringDecoder;
 import io.netty.util.ReferenceCountUtil;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -35,16 +39,22 @@ public class AuthenticationHandler extends ChannelInboundHandlerAdapter {
     private final Authenticator authenticator;
     private final MatchMakingManager matchMakingManager;
     private final ThreadPool threadPool;
+    private final ReconnectTokens reconnectTokens;
+    private final boolean skipAuthenticationWithToken;
     private final GameManager gameManager;
 
     public AuthenticationHandler(Authenticator authenticator,
                                  MatchMakingManager matchMakingManager,
                                  ThreadPool threadPool,
                                  GameManager gameManager,
-                                 OnlinePlayers onlinePlayers) {
+                                 OnlinePlayers onlinePlayers,
+                                 boolean skipAuthenticationWithToken,
+                                 ReconnectTokens reconnectTokens) {
         this.authenticator = authenticator;
         this.matchMakingManager = matchMakingManager;
         this.threadPool = threadPool;
+        this.skipAuthenticationWithToken = skipAuthenticationWithToken;
+        this.reconnectTokens = reconnectTokens;
         this.gameManager = gameManager;
         this.onlinePlayers = onlinePlayers;
     }
@@ -59,12 +69,20 @@ public class AuthenticationHandler extends ChannelInboundHandlerAdapter {
 
         // potential db call
         threadPool.executeVirtualOnce(() -> {
-            Optional<PlayerInfo> player;
-            try {
-                player = authenticator.authenticate(request);
-            } catch (RuntimeException e) {
-                logger.log(Level.INFO, "Authentication failed", e);
-                player = Optional.empty();
+            Optional<PlayerInfo> player = Optional.empty();
+            if (skipAuthenticationWithToken) {
+                List<String> token = new QueryStringDecoder(request.uri()).parameters().get("token");
+                if (token != null && !token.isEmpty()) {
+                    player = reconnectTokens.player(token.getFirst());
+                }
+            }
+            if (player.isEmpty()) {
+                try {
+                    player = authenticator.authenticate(request);
+                } catch (RuntimeException e) {
+                    logger.log(Level.INFO, "Authentication failed", e);
+                    player = Optional.empty();
+                }
             }
             if (player.isEmpty()) {
                 closeChannel(ctx,request);
@@ -82,15 +100,26 @@ public class AuthenticationHandler extends ChannelInboundHandlerAdapter {
                 }
 
                 ctx.pipeline().remove(AuthenticationHandler.class);
-                boolean owner = onlinePlayers.connect(info.id());
+                var session  =new PlayerSession(ctx.channel(),matchMakingManager,info,gameManager);
+                boolean owner;
+                synchronized (onlinePlayers) {
+                    owner = !onlinePlayers.isConnected(info.id());
+                    if(owner) onlinePlayers.connect(session);
+                }
                 ctx.channel().attr(ChannelAttributes.firstChannel)
                         .set(owner);
+
                 if(!owner) {
                     closeChannel(ctx,request);
                     return;
                 }
+
                 ctx.channel().attr(ChannelAttributes.playerSession)
-                        .set(new PlayerSession(ctx.channel(), matchMakingManager, info, gameManager));
+                        .set(session);
+                if(skipAuthenticationWithToken) {
+                    ctx.channel().attr(ChannelAttributes.reconnectToken)
+                            .set(reconnectTokens.issue(info));
+                }
 
                 ctx.fireChannelRead(request);
             });

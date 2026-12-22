@@ -27,6 +27,7 @@ message ServerEnvelope {
     NotOk not_ok = 2;
     HeartBeat heart_beat = 3;
     GameMessage game = 4;
+    ReconnectToken reconnect_token = 5;
   }
 }
 
@@ -39,6 +40,10 @@ message CancelMatchmaking {}
 message Quit {}
 
 message HeartBeat {}
+
+message ReconnectToken {
+  string token = 1;
+}
 
 message GameMessage {
   bytes payload = 1;
